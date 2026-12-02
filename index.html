@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XPath in 2 Hours — Practice Lab</title>
+<style>
+:root{
+  --bg:#f7f7f5;--card:#fff;--ink:#1c1c1a;--mute:#6b6b66;--line:#e2e2dc;
+  --acc:#2563eb;--acc-ink:#fff;--ok:#15803d;--okbg:#dcfce7;--bad:#b91c1c;--badbg:#fee2e2;
+  --hit:#fde047;--hit-ref:#fef9c3;--code:#f1f1ec;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#161615;--card:#1f1f1d;--ink:#ecece8;--mute:#9a9a93;--line:#34342f;
+  --acc:#60a5fa;--acc-ink:#0b1220;--ok:#4ade80;--okbg:#14301e;--bad:#f87171;--badbg:#3a1616;
+  --hit:#a16207;--hit-ref:#3d3410;--code:#2a2a27;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+code,pre,input.xp{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+header{padding:20px 24px 12px;border-bottom:1px solid var(--line);background:var(--card);display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}
+.sub{color:var(--mute);font-size:13px}
+.timer{display:flex;gap:10px;align-items:center}
+#clock{font:600 22px ui-monospace,Menlo,monospace;min-width:92px;text-align:center}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:8px}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.prog{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px;width:220px}
+.prog>div{height:100%;background:var(--ok);width:0;transition:width .3s}
+main{display:grid;grid-template-columns:360px 1fr;gap:20px;padding:20px 24px;max-width:1300px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.list .grp{margin-bottom:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.list .grp.now{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
+.grp h3{margin:0;padding:10px 12px;font-size:13px;background:var(--code)}
+.grp .note{padding:8px 12px;font-size:12.5px;color:var(--mute);border-bottom:1px solid var(--line)}
+.ex{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.ex:last-child{border-bottom:0}
+.ex:hover{background:var(--code)}
+.ex.sel{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.ex .n{font:600 12px ui-monospace,monospace;color:var(--mute);min-width:22px;padding-top:2px}
+.ex .tick{margin-left:auto;color:var(--ok);font-weight:700;visibility:hidden}
+.ex.done .tick{visibility:visible}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.panel h2{font-size:15px;margin:0 0 6px}
+.task{font-size:16px;margin:4px 0 10px}
+input.xp{width:100%;padding:10px 12px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input.xp:focus{outline:2px solid var(--acc);border-color:transparent}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.status{font-size:13.5px;padding:6px 10px;border-radius:8px;background:var(--code)}
+.status.ok{background:var(--okbg);color:var(--ok)}
+.status.bad{background:var(--badbg);color:var(--bad)}
+.pw{margin-top:10px;font-size:13px;background:var(--code);padding:8px 10px;border-radius:8px;overflow-x:auto;white-space:pre}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font:12px ui-monospace,monospace;background:var(--code);padding:3px 8px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reveal{margin-top:10px;font-size:13.5px;padding:8px 10px;border-left:3px solid var(--acc);background:var(--code);border-radius:4px}
+.coach{margin-top:10px;padding:10px 12px;border:1px solid var(--acc);border-radius:8px;background:color-mix(in srgb,var(--acc) 8%,transparent);white-space:pre-wrap;font-size:14px}
+.coach .who{font-weight:600;color:var(--acc);display:block;margin-bottom:4px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:1100px){.cols{grid-template-columns:1fr}}
+pre.src{margin:0;max-height:430px;overflow:auto;font-size:12px;line-height:1.45;background:var(--code);padding:10px;border-radius:8px;white-space:pre}
+#sandbox{border:1px dashed var(--line);border-radius:8px;padding:12px;max-height:430px;overflow:auto;background:#fff;color:#222;font:14px/1.4 system-ui,sans-serif;pointer-events:none}
+#sandbox h2{font-size:15px;margin:10px 0 4px;color:#222}
+#sandbox nav a{margin-right:12px;color:#2563eb}
+#sandbox form{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#sandbox input[type=text],#sandbox input[type=password]{padding:4px 6px;border:1px solid #bbb;border-radius:4px}
+#sandbox .btn{padding:4px 10px;border:1px solid #888;border-radius:4px;background:#eee}
+#sandbox .btn-primary{background:#2563eb;color:#fff;border-color:#2563eb}
+#sandbox table{border-collapse:collapse;width:100%}
+#sandbox th,#sandbox td{border:1px solid #ddd;padding:4px 8px;text-align:left}
+#sandbox td button{padding:1px 8px;margin-right:4px}
+#sandbox ul{padding-left:18px;margin:4px 0}
+#sandbox .price{color:#15803d;font-weight:600}
+#sandbox .badge{background:#dc2626;color:#fff;font-size:11px;padding:1px 6px;border-radius:8px}
+#sandbox .alert{margin-top:10px;padding:8px;background:#fee2e2;color:#991b1b;border-radius:6px}
+#sandbox .card{border:1px solid #ccc;border-radius:6px;padding:8px;margin:6px 0}
+#sandbox .card.featured{border-color:#ca8a04}
+#sandbox .card h3{margin:0 0 2px;font-size:14px}
+#sandbox .card p{margin:2px 0}
+#sandbox .stock{font-size:12px;color:#15803d}
+#sandbox .stock.out{color:#b91c1c}
+#sandbox [role=button]{display:inline-block;border:1px solid #888;border-radius:4px;padding:1px 8px;margin:4px 6px 0 0;background:#eee}
+#sandbox [aria-disabled=true]{opacity:.5}
+#sandbox .crumbs span+span::before{content:" / ";color:#888}
+#sandbox .crumbs .current{font-weight:600}
+#sandbox dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0}
+#sandbox dt{font-weight:600}#sandbox dd{margin:0}
+#sandbox .node{margin-left:14px}
+#sandbox [data-hit="1"]{outline:3px solid #ca8a04;background:var(--hit)!important;color:#111!important}
+#sandbox [data-hit="ref"]{outline:2px dashed #ca8a04;background:var(--hit-ref)}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--acc)}
+table.cheat{border-collapse:collapse;font-size:13px;width:100%;margin-top:6px}
+table.cheat td{border-bottom:1px solid var(--line);padding:4px 6px;vertical-align:top}
+table.cheat td:first-child{font-family:ui-monospace,monospace;white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>XPath in 2 Hours — Practice Lab</h1>
+    <div class="sub">Type an XPath, see matches highlight live. Pick an exercise, then press Check.</div>
+    <div class="prog"><div id="bar"></div></div>
+    <div class="sub" id="progtxt">0 / 0 solved</div>
+  </div>
+  <div class="timer">
+    <div id="clock">2:00:00</div>
+    <button class="pri" id="tstart">Start</button>
+    <button id="treset">Reset</button>
+  </div>
+</header>
+
+<main>
+  <aside class="list" id="list"></aside>
+
+  <section>
+    <div class="panel">
+      <h2 id="exTitle">Free practice</h2>
+      <div class="task" id="exTask">Pick an exercise on the left, or just type any XPath to explore the sample page.</div>
+      <input class="xp" id="xp" spellcheck="false" autocomplete="off" placeholder='//button[normalize-space()="Sign in"]'>
+      <div class="row">
+        <button class="pri" id="check">Check</button>
+        <button id="hintBtn">Hint</button>
+        <button id="ansBtn">Show answer</button>
+        <button id="askBtn" hidden>Ask Claude ✦</button>
+        <button id="copyBtn" hidden>Copy prompt for AI help</button>
+        <span class="status" id="status">Type an XPath above</span>
+      </div>
+      <div id="reveal"></div>
+      <div class="coach" id="coach" hidden></div>
+      <div class="pw" id="pw"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="cols">
+      <div class="panel"><h2>Rendered page (matches highlighted)</h2><div id="sandbox"></div></div>
+      <div class="panel"><h2>HTML source (this is the DOM you query)</h2><pre class="src" id="src"></pre></div>
+    </div>
+
+    <div class="panel">
+      <h2>Cheat sheet</h2>
+      <details open><summary>Syntax, predicates, text, axes</summary>
+      <table class="cheat">
+        <tr><td>//tag</td><td>tag anywhere in the document</td></tr>
+        <tr><td>/tag</td><td>direct child only</td></tr>
+        <tr><td>.//tag</td><td>descendant of the current node (use when chaining in Playwright)</td></tr>
+        <tr><td>*</td><td>any element</td></tr>
+        <tr><td>[@attr="v"]</td><td>attribute equals</td></tr>
+        <tr><td>[@attr]</td><td>attribute exists</td></tr>
+        <tr><td>[2] &nbsp; [last()] &nbsp; [last()-1]</td><td>position (1-based!)</td></tr>
+        <tr><td>[a and b] &nbsp; [a or b] &nbsp; [not(a)]</td><td>logic</td></tr>
+        <tr><td>[normalize-space()="Save"]</td><td>exact text, whitespace-safe</td></tr>
+        <tr><td>[contains(., "Sav")]</td><td>partial text, includes nested children</td></tr>
+        <tr><td>[starts-with(@href,"/docs")]</td><td>prefix match</td></tr>
+        <tr><td>contains(concat(' ',normalize-space(@class),' '),' btn ')</td><td>exact class token</td></tr>
+        <tr><td>/parent:: &nbsp; /ancestor::tag</td><td>go up (or use <code>..</code>)</td></tr>
+        <tr><td>/following-sibling::tag[1]</td><td>next sibling(s)</td></tr>
+        <tr><td>/preceding-sibling::tag</td><td>earlier siblings</td></tr>
+        <tr><td>//tr[td[.="Bob"]]</td><td>row that has a cell with Bob</td></tr>
+      </table></details>
+    </div>
+  </section>
+</main>
+
+<script>
+const SAMPLE = `<header id="top">
+  <nav class="menu">
+    <a href="/home" class="active">Home</a>
+    <a href="/docs/intro">Docs</a>
+    <a href="/docs/api">API</a>
+    <a href="https://example.com" target="_blank">Blog</a>
+  </nav>
+</header>
+<main>
+  <h2>Login</h2>
+  <form id="login">
+    <label for="user">Username</label>
+    <input id="user" type="text" placeholder="Enter username" required>
+    <label for="pass">Password</label>
+    <input id="pass" type="password" required>
+    <label for="code">Promo code</label>
+    <input id="code" type="text" disabled>
+    <label><input type="checkbox" name="remember" checked> Remember me</label>
+    <button type="submit" class="btn btn-primary">Sign in</button>
+    <button type="button" class="btn" disabled>Cancel</button>
+  </form>
+
+  <h2>Users</h2>
+  <table id="users">
+    <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td>Alice</td><td>Admin</td><td>Active</td><td><button>Edit</button><button>Delete</button></td></tr>
+      <tr><td>Bob</td><td>Editor</td><td>Inactive</td><td><button>Edit</button><button>Delete</button></td></tr>
+      <tr><td>Carol</td><td>Viewer</td><td>Active</td><td><button>Edit</button><button>Delete</button></td></tr>
+      <tr><td>Dave</td><td>Editor</td><td>Active</td><td><button>Edit</button><button>Delete</button></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Products</h2>
+  <ul id="products">
+    <li class="item" data-id="101">Laptop <span class="price">$999</span></li>
+    <li class="item sale" data-id="102">Phone <span class="price">$599</span> <span class="badge">SALE</span></li>
+    <li class="item" data-id="103">Tablet <span class="price">$399</span></li>
+    <li class="item sale out" data-id="104">Watch <span class="price">$199</span> <span class="badge">SOLD OUT</span></li>
+  </ul>
+
+  <div class="alert alert-error"><span>  Invalid   credentials </span></div>
+
+  <section id="shop">
+    <h2>Shop</h2>
+    <div class="card" data-sku="A1" data-price="1200">
+      <h3>Pro Plan</h3>
+      <p class="desc">Best for <b>teams</b> of any size</p>
+      <span class="stock">In stock</span>
+      <div class="actions"><span role="button">Buy</span><span role="button">Compare</span></div>
+    </div>
+    <div class="card" data-sku="B2" data-price="450">
+      <h3>Starter Plan</h3>
+      <p class="desc">Best for <b>individuals</b></p>
+      <span class="stock out">Out of stock</span>
+      <div class="actions"><span role="button" aria-disabled="true">Buy</span><span role="button">Compare</span></div>
+    </div>
+    <div class="card featured" data-sku="C3" data-price="2900">
+      <h3>Enterprise Plan</h3>
+      <p class="desc">Best for <b>organizations</b></p>
+      <span class="stock">In stock</span>
+      <div class="actions"><span role="button">Buy</span><span role="button">Contact sales</span></div>
+    </div>
+    <div class="crumbs"><span>Home</span><span>Shop</span><span class="current">Plans</span></div>
+    <dl class="specs"><dt>Seats</dt><dd>10</dd><dt>Storage</dt><dd>500 GB</dd><dt>Support</dt><dd>24/7</dd></dl>
+    <select id="country"><option value="in">India</option><option value="us" selected>United States</option><option value="uk">UK</option></select>
+    <div class="tree"><div class="node">Settings<div class="node">Account<div class="node leaf">Profile</div><div class="node leaf">Security</div></div><div class="node">Billing<div class="node leaf">Invoices</div></div></div></div>
+  </section>
+</main>`;
+
+const GROUPS = [
+ {t:'Block 1 · 0:00–0:25 · Foundations', from:0, to:25,
+  note:'Learn: //tag, [@attr="v"], [@attr], normalize-space(). Always start relative with //.'},
+ {t:'Block 2 · 0:25–0:55 · Predicates & text', from:25, to:55,
+  note:'Learn: [n], last(), and/or/not(), starts-with(), contains(), class tokens.'},
+ {t:'Block 3 · 0:55–1:30 · Axes & table patterns', from:55, to:90,
+  note:'Learn: parent::, following-sibling::, //tr[td[.="X"]]//button. This is where XPath beats CSS.'},
+ {t:'Block 4 · 1:30–2:00 · Challenges', from:90, to:120,
+  note:'Combine everything. Then copy your best answers into page.locator("xpath=...").'},
+ {t:'Bonus · Advanced (after the 2 hours)', from:9999, to:9999,
+  note:'Learn: | union, count(), translate(), ancestor::, preceding-sibling::x[1], (path)[n] grouping, numeric compare, attribute nodes. Scroll the page: a new Shop section was added.'}
+];
+
+const EX = [
+ // Block 1
+ {g:0,t:'All links',task:'Select every link (a) on the page.',hint:'Tag name only, anywhere in the document.',ans:'//a'},
+ {g:0,t:'By id',task:'Select the input whose id is "user".',hint:'//input[@id="..."]',ans:'//input[@id="user"]'},
+ {g:0,t:'Button by text',task:'Select the "Sign in" button using its text.',hint:'Use normalize-space() with =.',ans:'//button[normalize-space()="Sign in"]'},
+ {g:0,t:'Text inputs',task:'Select all inputs with type="text".',hint:'Two of them: one enabled, one disabled.',ans:'//input[@type="text"]'},
+ {g:0,t:'Has attribute',task:'Select every element that has the "required" attribute (any tag).',hint:'Use * and [@required] with no value.',ans:'//*[@required]'},
+ // Block 2
+ {g:1,t:'First row',task:'Select the first row of the table body.',hint:'XPath positions start at 1.',ans:'//tbody/tr[1]'},
+ {g:1,t:'Last product',task:'Select the last li inside the list with id "products".',hint:'[last()]',ans:'//ul[@id="products"]/li[last()]'},
+ {g:1,t:'Docs links',task:'Select links whose href starts with /docs.',hint:'starts-with(@href, "...")',ans:'//a[starts-with(@href,"/docs")]'},
+ {g:1,t:'Enabled inputs',task:'Select all inputs that are NOT disabled.',hint:'not(@disabled)',ans:'//input[not(@disabled)]'},
+ {g:1,t:'Sale items',task:'Select list items that have the class token "sale".',hint:'contains(@class,"sale") works here; the concat/normalize-space version is the safe one.',ans:`//li[contains(concat(' ',normalize-space(@class),' '),' sale ')]`},
+ {g:1,t:'Error text',task:'Select the span inside the alert box whose text contains "Invalid". Watch the extra spaces.',hint:'contains(normalize-space(.),"Invalid credentials") or contains(.,"Invalid").',ans:'//div[contains(@class,"alert")]//span[contains(.,"Invalid")]'},
+ {g:1,t:'Secondary buttons',task:'Select buttons that have class "btn" but NOT "btn-primary".',hint:'and + not(contains(@class,"primary")). Remember the Cancel button.',ans:'//button[contains(@class,"btn") and not(contains(@class,"primary"))]'},
+ // Block 3
+ {g:2,t:'Field after label',task:'Select the input that follows the label "Username".',hint:'label → following-sibling::input[1].',ans:'//label[normalize-space()="Username"]/following-sibling::input[1]'},
+ {g:2,t:'Alice’s role',task:'Select the Role cell in the row of Alice.',hint:'Start from the td with Alice, go to the next sibling td.',ans:'//td[normalize-space()="Alice"]/following-sibling::td[1]'},
+ {g:2,t:'Bob’s row',task:'Select the whole table row for Bob.',hint:'//tr[td[...]] — a row that HAS a matching cell.',ans:'//tr[td[normalize-space()="Bob"]]'},
+ {g:2,t:'Carol’s Delete',task:'Select the Delete button in Carol’s row.',hint:'Row filter first, then //button[...] inside it.',ans:'//tr[td[normalize-space()="Carol"]]//button[normalize-space()="Delete"]'},
+ {g:2,t:'Go up to parent',task:'Select the parent label of the checkbox named "remember".',hint:'Start at the input, then /parent::label or /..',ans:'//input[@name="remember"]/parent::label'},
+ {g:2,t:'Tablet price',task:'Select the price span of the "Tablet" item.',hint:'li whose text starts with Tablet, then its child span.price.',ans:'//li[starts-with(normalize-space(.),"Tablet")]/span[@class="price"]'},
+ // Block 4
+ {g:3,t:'Active user names',task:'Select the Name cell (first td) of every row whose Status is "Active".',hint:'//tbody/tr[td[3][...]]/td[1]',ans:'//tbody/tr[td[3][normalize-space()="Active"]]/td[1]'},
+ {g:3,t:'Sale, not sold out',task:'Select list items that are on sale but NOT sold out (class "out").',hint:'Class tokens: sale and not out.',ans:'//li[contains(@class,"sale") and not(contains(@class,"out"))]'},
+ {g:3,t:'Items with a badge',task:'Select list items that contain a child span with class "badge".',hint:'//li[span[@class="badge"]]',ans:'//li[span[@class="badge"]]'},
+ {g:3,t:'Second to last',task:'Select the second-to-last product li.',hint:'last()-1',ans:'//ul[@id="products"]/li[last()-1]'},
+ {g:3,t:'Inactive user buttons',task:'Select all buttons in rows whose Status is "Inactive".',hint:'tr filter with td[3], then //button.',ans:'//tr[td[3][normalize-space()="Inactive"]]//button'},
+ {g:3,t:'Label of password',task:'Select the label that belongs to the input with id "pass" (go backwards from the input).',hint:'input → preceding-sibling::label[1]',ans:'//input[@id="pass"]/preceding-sibling::label[1]'},
+ // Bonus · Advanced
+ {g:4,t:'Union of two paths',task:'With ONE XPath, select every h3 card title AND every dt spec term.',hint:'Join two full paths with the | operator.',ans:'//h3 | //dt'},
+ {g:4,t:'Numeric compare',task:'Select cards whose data-price is greater than 1000.',hint:'XPath converts attribute text to a number when you use > or <.',ans:'//div[@data-price>1000]'},
+ {g:4,t:'Buy for one plan',task:'Select the "Buy" action inside the "Pro Plan" card only.',hint:'Pick the card by its h3 child, then go down: //div[h3[...]]//span[...]',ans:'//div[h3[normalize-space()="Pro Plan"]]//span[normalize-space()="Buy"]'},
+ {g:4,t:'Nested text in a child',task:'Select the card whose description mentions "organizations". The word sits inside a <b> tag.',hint:'Use a predicate with .//b, not text().',ans:'//div[@data-price][.//b[normalize-space()="organizations"]]'},
+ {g:4,t:'In stock, not featured',task:'Select cards that are in stock (no "out" span) and do not have class "featured".',hint:'and + not(contains(@class,"featured")) + not(.//span[contains(@class,"out")]) on class card.',ans:'//div[contains(@class,"card") and not(contains(@class,"featured")) and not(.//span[contains(@class,"out")])]'},
+ {g:4,t:'Case-insensitive text',task:'Select every span whose text contains "buy" in any letter case.',hint:'translate(., "ABC…", "abc…") lower-cases text in XPath 1.0.',ans:'//span[contains(translate(.,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"buy")]'},
+ {g:4,t:'Value after its term',task:'Select the dd value that belongs to the dt "Storage".',hint:'dt → following-sibling::dd[1]',ans:'//dt[normalize-space()="Storage"]/following-sibling::dd[1]'},
+ {g:4,t:'Attribute nodes',task:'Select the data-sku ATTRIBUTE (not the element) of every card.',hint:'End the path with /@data-sku.',ans:'//div[@data-price]/@data-sku'},
+ {g:4,t:'Count function',task:'Return the NUMBER of cards on the page (a number, not elements).',hint:'count( path ) wraps a node set and returns a number.',ans:'count(//div[@data-price])'},
+ {g:4,t:'Climb the tree',task:'From the tree node "Security", select ALL its ancestor nodes (div with class node).',hint:'ancestor::div[...] — two should match.',ans:'//div[normalize-space(text())="Security"]/ancestor::div[contains(@class,"node")]'},
+ {g:4,t:'Leaves by structure',task:'Select tree nodes that have NO child div, without using the class "leaf".',hint:'not(div) inside the predicate.',ans:'//div[contains(@class,"node") and not(div)]'},
+ {g:4,t:'Previous breadcrumb',task:'Select the breadcrumb item right BEFORE the current one.',hint:'preceding-sibling::span[1] is the NEAREST one (reverse axis).',ans:'//span[@class="current"]/preceding-sibling::span[1]'},
+ {g:4,t:'Last action per card',task:'Select the last action span inside each card’s actions div (3 matches).',hint:'//div[@class="actions"]/span[last()]',ans:'//div[@class="actions"]/span[last()]'},
+ {g:4,t:'Global last (grouping)',task:'Select only the VERY LAST role="button" span on the whole page (exactly one element).',hint:'//x[last()] means last per parent. Wrap the path in parentheses first: (//x)[last()].',ans:'(//span[@role="button"])[last()]'},
+ {g:4,t:'Boss: names to buy',task:'Select the h3 titles of cards priced above 1000 that are NOT out of stock.',hint:'Numeric compare + not(span[...out...]) on the card, then /h3.',ans:'//div[@data-price>1000 and not(span[contains(@class,"out")])]/h3'},
+ {g:4,t:'Boss: enabled Buy actions',task:'Select the "Buy" actions of in-stock cards only (stock span class is exactly "stock").',hint:'Card filter [span[@class="stock"]], then //span[@role="button"][...Buy].',ans:'//div[@data-price][span[@class="stock"]]//span[@role="button"][normalize-space()="Buy"]'}
+];
+
+// ---------- sample DOM (detached document, so // never touches this page's UI) ----------
+const doc = new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + SAMPLE + '</body></html>', 'text/html');
+const $ = id => document.getElementById(id);
+$('src').textContent = SAMPLE;
+
+function run(raw){
+  const xp = raw.trim().replace(/^xpath=/, '');
+  if(!xp) return {empty:true};
+  try{
+    const s = doc.evaluate(xp, doc, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+    const nodes = [];
+    for(let i=0;i<s.snapshotLength;i++) nodes.push(s.snapshotItem(i));
+    return {nodes};
+  }catch(e1){
+    try{
+      const r = doc.evaluate(xp, doc, null, XPathResult.ANY_TYPE, null);
+      let v;
+      if(r.resultType===XPathResult.NUMBER_TYPE) v=r.numberValue;
+      else if(r.resultType===XPathResult.STRING_TYPE) v=r.stringValue;
+      else v=r.booleanValue;
+      return {scalar:v};
+    }catch(e2){ return {error:(e2.message||String(e2)).split('\n')[0]}; }
+  }
+}
+
+function describe(n){
+  if(n.nodeType===1){
+    let s='<'+n.localName;
+    if(n.id) s+='#'+n.id;
+    if(n.getAttribute('class')) s+='.'+n.getAttribute('class').trim().split(/\s+/).join('.');
+    s+='>';
+    const t=n.textContent.replace(/\s+/g,' ').trim();
+    return t? s+' '+t.slice(0,28) : s;
+  }
+  if(n.nodeType===2) return '@'+n.name+'="'+n.value+'"';
+  return 'text: "'+n.textContent.replace(/\s+/g,' ').trim().slice(0,30)+'"';
+}
+
+function render(res){
+  doc.querySelectorAll('[data-hit]').forEach(e=>e.removeAttribute('data-hit'));
+  const chips=$('chips'); chips.textContent='';
+  if(res.nodes){
+    res.nodes.forEach(n=>{
+      if(n.nodeType===1) n.setAttribute('data-hit','1');
+      else if(n.nodeType===2 && n.ownerElement) n.ownerElement.setAttribute('data-hit','ref');
+      else if(n.parentNode && n.parentNode.nodeType===1) n.parentNode.setAttribute('data-hit','ref');
+    });
+    res.nodes.slice(0,24).forEach(n=>{const c=document.createElement('span');c.className='chip';c.textContent=describe(n);chips.appendChild(c);});
+    if(res.nodes.length>24){const c=document.createElement('span');c.className='chip';c.textContent='… +'+(res.nodes.length-24)+' more';chips.appendChild(c);}
+  }
+  $('sandbox').innerHTML = doc.body.innerHTML;
+}
+
+let cur = null;      // current exercise index or null
+let solved = new Set();
+
+function setStatus(msg, cls){ const s=$('status'); s.textContent=msg; s.className='status '+(cls||''); }
+
+function update(){
+  const raw=$('xp').value;
+  const res=run(raw);
+  render(res.nodes?res:{});
+  const clean = raw.trim().replace(/^xpath=/,'');
+  $('pw').textContent = clean ? "await page.locator('xpath=" + clean.replace(/'/g,"\\'") + "').click();" : "page.locator('xpath=...')";
+  if(res.empty) setStatus('Type an XPath above');
+  else if(res.error) setStatus('Invalid XPath: '+res.error,'bad');
+  else if(res.scalar!==undefined) setStatus('Result (not a node set): '+res.scalar);
+  else setStatus(res.nodes.length+' match'+(res.nodes.length===1?'':'es'));
+}
+
+function sameNode(a,b){ return a===b || (a.nodeType!==1 && a.nodeType===b.nodeType && describe(a)===describe(b)); }
+function check(){
+  if(cur===null){ setStatus('Pick an exercise first'); return; }
+  const mine=run($('xp').value), wantRes=run(EX[cur].ans);
+  if(wantRes.scalar!==undefined){
+    if(mine.scalar===wantRes.scalar){ setStatus('✓ Correct — result is '+wantRes.scalar+'.','ok'); solved.add(cur); refreshList(); }
+    else if(mine.scalar!==undefined) setStatus('Not yet: you returned '+mine.scalar+'. Think about wrapping a path in a function.','bad');
+    else setStatus('This exercise wants a number, not elements. Wrap your path in a function.','bad');
+    return;
+  }
+  const want=wantRes.nodes;
+  if(!mine.nodes){ setStatus('Not a valid node-set XPath yet','bad'); return; }
+  const ok = mine.nodes.length===want.length && want.every(n=>mine.nodes.some(m=>sameNode(m,n)));
+  if(ok){ setStatus('✓ Correct — '+want.length+' match'+(want.length===1?'':'es')+'. Different XPath, same nodes, all count.','ok'); solved.add(cur); refreshList(); }
+  else if(mine.nodes.length===0) setStatus('0 matches. Check quotes, spelling and text/whitespace.','bad');
+  else setStatus('Not yet: you matched '+mine.nodes.length+', expected '+want.length+'. Compare the highlights to the task.','bad');
+}
+
+function select(i){
+  cur=i;
+  $('exTitle').textContent='#'+(i+1)+' · '+EX[i].t;
+  $('exTask').textContent=EX[i].task;
+  $('reveal').textContent='';
+  $('xp').value=''; $('xp').focus(); $('coach').hidden=true;
+  update(); refreshList();
+}
+
+function refreshList(){
+  const list=$('list'); list.textContent='';
+  GROUPS.forEach((g,gi)=>{
+    const box=document.createElement('div'); box.className='grp'; box.dataset.g=gi;
+    box.innerHTML='<h3></h3><div class="note"></div>';
+    box.querySelector('h3').textContent=g.t; box.querySelector('.note').textContent=g.note;
+    EX.forEach((e,i)=>{
+      if(e.g!==gi) return;
+      const d=document.createElement('div');
+      d.className='ex'+(i===cur?' sel':'')+(solved.has(i)?' done':'');
+      const n=document.createElement('span');n.className='n';n.textContent=(i+1)+'.';
+      const t=document.createElement('span');t.textContent=e.t;
+      const k=document.createElement('span');k.className='tick';k.textContent='✓';
+      d.append(n,t,k); d.onclick=()=>select(i); box.appendChild(d);
+    });
+    list.appendChild(box);
+  });
+  $('bar').style.width=(100*solved.size/EX.length)+'%';
+  $('progtxt').textContent=solved.size+' / '+EX.length+' solved';
+  tick(true);
+}
+
+$('xp').addEventListener('input',update);
+$('xp').addEventListener('keydown',e=>{ if(e.key==='Enter') check(); });
+$('check').onclick=check;
+$('hintBtn').onclick=()=>{ if(cur===null) return; $('reveal').innerHTML=''; const d=document.createElement('div');d.className='reveal';d.textContent='Hint: '+EX[cur].hint;$('reveal').appendChild(d); };
+$('ansBtn').onclick=()=>{ if(cur===null) return; $('reveal').innerHTML=''; const d=document.createElement('div');d.className='reveal';d.textContent='One valid answer: ';const c=document.createElement('code');c.textContent=EX[cur].ans;d.appendChild(c);$('reveal').appendChild(d); };
+
+// ---------- Ask Claude (coach) ----------
+let sampleFn = null, askCtl = null;
+(async () => {
+  try {
+    sampleFn = await claude.use("sample");
+  } catch (e) { sampleFn = null; }
+  // Inside Claude: live coach. Anywhere else (e.g. GitHub Pages): copy a ready-made prompt.
+  if (sampleFn) $('askBtn').hidden = false; else $('copyBtn').hidden = false;
+})();
+
+function buildPrompt(){
+  const mineRaw = $('xp').value;
+  const mine = run(mineRaw);
+  let result;
+  if (!mineRaw.trim()) result = 'The learner has not typed anything yet.';
+  else if (mine.error) result = 'The browser rejected it as invalid XPath: ' + mine.error;
+  else if (mine.scalar !== undefined) result = 'It returned a non-node value: ' + mine.scalar;
+  else result = 'It matched ' + mine.nodes.length + ' node(s): ' + mine.nodes.slice(0, 12).map(describe).join(' | ');
+
+  let task = 'Free practice (no exercise selected). Help them understand what their XPath does and how to improve it.';
+  let expected = '';
+  if (cur !== null) {
+    task = EX[cur].task;
+    const wr = run(EX[cur].ans);
+    expected = '\nExpected result: ' + (wr.scalar!==undefined ? 'the number ' + wr.scalar : wr.nodes.length + ' node(s): ' + wr.nodes.slice(0, 12).map(describe).join(' | ')) +
+               '\nReference solution (SECRET, do not reveal it): ' + EX[cur].ans;
+  }
+  const prompt =
+`You are a patient XPath coach inside a practice page for someone learning XPath for Playwright (beginner, 2-hour crash course).
+
+Sample HTML they query (the whole document):
+${SAMPLE}
+
+Exercise: ${task}
+Their XPath: ${mineRaw.trim() || '(empty)'}
+What happened when it ran: ${result}${expected}
+
+Coach them:
+- Find the specific mistake (typo, quotes, 0 vs 1 indexing, text() vs ., missing normalize-space, descendant vs child, wrong axis, class matching) and explain WHY it fails in one or two plain sentences.
+- Give a nudge or a small corrected fragment, not the full final answer, unless their XPath is already correct or they are only off by a character.
+- If it is already correct, say so and teach one related idea (a second way to write it, or its Playwright locator).
+- Max ~110 words, friendly, plain text only (no markdown, no bullet symbols). Show XPath fragments inline.`;
+
+  return prompt;
+}
+
+$('copyBtn').onclick = async () => {
+  const text = buildPrompt();
+  const box = $('coach'); box.hidden = false; box.textContent = '';
+  const who = document.createElement('span'); who.className = 'who'; who.textContent = 'AI help prompt';
+  const body = document.createElement('span');
+  box.append(who, body);
+  try { await navigator.clipboard.writeText(text); body.textContent = 'Copied. Paste it into Claude or any AI chat to get a hint about your XPath.'; }
+  catch (e) { body.textContent = 'Copy failed. Select and copy this text manually:\n\n' + text; }
+};
+
+$('askBtn').onclick = async () => {
+  if (!sampleFn) return;
+  const box = $('coach');
+  const prompt = buildPrompt();
+  if (askCtl) askCtl.abort();
+  askCtl = new AbortController();
+  box.hidden = false;
+  box.textContent = '';
+  const who = document.createElement('span'); who.className = 'who'; who.textContent = 'Claude';
+  const body = document.createElement('span'); body.textContent = 'Thinking…';
+  box.append(who, body);
+  $('askBtn').disabled = true;
+  try {
+    const r = await sampleFn(prompt, {
+      signal: askCtl.signal, cache: false, modelTier: 'quick',
+      onText: ({text}) => { body.textContent = text; }
+    });
+    body.textContent = r.text;
+  } catch (e) {
+    if (e && e.code === 'not_granted') { body.textContent = 'Permission to ask Claude was not granted.'; }
+    else if (e && e.code === 'rate_limited') { body.textContent = 'Too many requests right now. Wait a moment and try again.'; }
+    else if (e && e.name === 'AbortError') { /* replaced by a newer question */ }
+    else { body.textContent = 'Could not reach Claude: ' + ((e && e.message) || e); }
+  } finally { $('askBtn').disabled = false; }
+};
+
+// ---------- 2-hour timer ----------
+const TOTAL=2*3600; let left=TOTAL, timer=null;
+function fmt(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0');}
+function tick(soft){
+  $('clock').textContent=fmt(left);
+  const elapsedMin=(TOTAL-left)/60;
+  document.querySelectorAll('.grp').forEach(g=>{
+    const gi=+g.dataset.g; g.classList.toggle('now', timer!==null && elapsedMin>=GROUPS[gi].from && elapsedMin<GROUPS[gi].to);
+  });
+}
+$('tstart').onclick=()=>{
+  if(timer){ clearInterval(timer); timer=null; $('tstart').textContent='Resume'; tick(); return; }
+  $('tstart').textContent='Pause';
+  timer=setInterval(()=>{ left=Math.max(0,left-1); tick(); if(left===0){clearInterval(timer);timer=null;$('tstart').textContent='Start';} },1000);
+  tick();
+};
+$('treset').onclick=()=>{ clearInterval(timer); timer=null; left=TOTAL; $('tstart').textContent='Start'; tick(); };
+
+refreshList(); update();
+</script>
+</body>
+</html>

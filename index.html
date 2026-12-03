@@ -168,6 +168,7 @@ pre.src#out{white-space:pre-wrap;word-break:break-word}
 .trow .tv.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
 .tcard p{margin:8px 10px}
 table.tref td.tcat{font-weight:700;background:#f1f5f9;color:#334155}
+pre.tcode{margin:0;white-space:pre-wrap;font-size:12px;background:#0f172a;color:#e2e8f0;padding:8px;border-radius:6px}
 table.tref td.tpw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:normal}
 table.tref td:first-child{white-space:nowrap;color:#64748b}
 table.tref th{text-align:left;background:#f1f5f9;color:#334155;padding:4px 6px;font-size:12px}
@@ -577,7 +578,50 @@ const PWMETHODS = [
  ['browser.newContext(options)','Starts a clean browser session, optionally with credentials, storage or a viewport.'],
  ['page.evaluate(fn)','Runs JavaScript inside the page and returns the result.']
 ];
-const TERESA_INTRO = 'Teresa runs your test steps on Playwright. Each Teresa step (an action sentence, an element with a locator, and test data) turns into one or two lines of Playwright code. Learn the mapping here: read the action reference (every action says what it does), then pick an exercise, look at the Teresa step card, and type the Playwright line that does the same. Your code runs against a recording stand-in for the page, so it is checked by what it does: which locator, which method, which value. Numbers like NLP 45 follow your Teresa QA action list and can differ per environment. Actions marked "custom" are project-specific additions in your Teresa QA. Some actions were missing in Teresa ED Pro (preprod) in the 2 Nov 2026 comparison, so check your environment.';
+const TERESA_INTRO = 'Teresa runs your test steps on Playwright. Each Teresa step (an action sentence, an element with a locator, and test data) turns into one or two lines of Playwright code. Learn the mapping here: read the action reference (every action says what it does), then pick an exercise, look at the Teresa step card, and type the Playwright line that does the same. Your code runs against a recording stand-in for the page, so it is checked by what it does: which locator, which method, which value. Numbers like NLP 45 follow your Teresa QA action list and can differ per environment. Actions marked "custom" are project-specific additions in your Teresa QA. The custom Playwright step (Part 6) is for everything no action covers. Some actions were missing in Teresa ED Pro (preprod) in the 2 Nov 2026 comparison, so check your environment.';
+
+/* ================= Teresa: custom Playwright step ================= */
+const TCUSTOM_FORMAT = [
+ ['Step name','Execute Custom Playwright Actions ${test-data}. Click ${test-data}, open the Custom Playwright Function editor, type the code and save. The step then shows c:|Actions|.'],
+ ['Language','Plain JavaScript. You get a ready page object and can use await at the top level. No imports, no test() wrapper.'],
+ ['Store a value','$setGlobal.name = value;  saves a global variable. Later steps read it as g:|name|.'],
+ ['Read from Teresa','The editor also suggests $global.{name}, $profile.{column} and $element.{name}. Plain locators work too.'],
+ ['Fail the step','Throw an error: throw new Error(\'expected X, got Y\'). The message is the only clue you get, so write it well.'],
+ ['What you do not see','The value your code returns is not shown in Dry Run or Test Execution results. Store it with $setGlobal and check it in a later step.'],
+ ['No self-healing','Locators inside custom code are plain Playwright. Teresa\'s self-healing does not repair them.'],
+ ['Admin → Custom Actions','You can create reusable custom actions. Web actions use the placeholders @nlta{element} and @nlta{test-data}. Windows Desktop actions use WebdriverIO with @nlta{driver}, @nlta{element-selector} (put it in backticks) and @nlta{test-data}.'],
+ ['More built-in actions in QA','Teresa QA lists about 271 web actions. Attributes, CSS properties, counts with operators, text patterns, table sorting, window switching, network responses and mocking, downloads, drag and drop, storage and geolocation already have an action. Check the list before writing code.']
+];
+const TQUIRKS = [
+ ['Store text returns 0','On a paragraph, span or div the Store text action returns 0, because it reads only input values. Use custom code with innerText().'],
+ ['CSS selectors with $=','A CSS locator containing $= can break. The XPath form is safer.'],
+ ['Placeholders and suggestions','Placeholders show inconsistently in the action suggestion list, and Escape does not close it.'],
+ ['Address bar','The browser address stays on /dashboard while a test case is open.'],
+ ['Global variable results','Results show the variable name, not its value. A value set by a custom step does resolve in the next step.'],
+ ['Hidden inputs','If a radio or checkbox input is hidden by CSS, click its label instead of using the check action.']
+];
+const TCUSTOM = [
+ ['Sum a column and compare it with the shown total (German numbers such as 1.234,56 €)','No number-arithmetic action exists, only date calculations.',
+  "const t = await page.locator('table#items td.amount').allInnerTexts();\nconst num = s => parseFloat(s.replace(/[^\\d,-]/g, '').replace(',', '.'));\nconst sum = t.map(num).reduce((a, b) => a + b, 0);\nconst total = num(await page.locator('#total').innerText());\nif (Math.abs(sum - total) > 0.005) throw new Error('Sum ' + sum + ' vs total ' + total);"],
+ ['Fail when the page logs JavaScript errors','No console action.',
+  "const errs = [];\npage.on('pageerror', e => errs.push(e.message));\npage.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });\nawait page.reload();\nawait page.waitForLoadState('networkidle');\nif (errs.length) throw new Error('Console errors: ' + errs.join(' ; '));"],
+ ['Check a JSON field of a backend response and store an id','Actions can wait for a response, but none reads its JSON.',
+  "const [res] = await Promise.all([page.waitForResponse(r => r.url().includes('/api/order')), page.locator('#submit').click()]);\nconst body = await res.json();\nif (res.status() !== 200) throw new Error('Status ' + res.status());\nif (body.status !== 'CREATED') throw new Error('status is ' + body.status);\n$setGlobal.orderId = body.id;"],
+ ['Keyboard focus and tab order','No focus action.',
+  "await page.locator('#firstName').focus();\nawait page.keyboard.press('Tab');\nconst id = await page.evaluate(() => document.activeElement.id);\nif (id !== 'lastName') throw new Error('Focus is on ' + id);"],
+ ['Element position and size','No geometry action.',
+  "const box = await page.locator('#submit').boundingBox();\nconst h = await page.evaluate(() => window.innerHeight);\nif (!box) throw new Error('Button is not rendered');\nif (box.y + box.height > h) throw new Error('Button is below the visible area');"],
+ ['Broken images on a page','Actions only wait for images to load.',
+  "const bad = await page.locator('img').evaluateAll(imgs => imgs.filter(i => !(i.complete && i.naturalWidth > 0)).map(i => i.src));\nif (bad.length) throw new Error('Broken images: ' + bad.join(', '));"],
+ ['Text added by CSS (::after), such as the * of a required field','The CSS property action takes an element, not a pseudo-element.',
+  "const c = await page.locator('label[for=\"email\"]').evaluate(el => getComputedStyle(el, '::after').content);\nif (!c.includes('*')) throw new Error('No required marker, got ' + c);"],
+ ['Check every row of a div-based grid and store the row count','Table actions need an HTML table.',
+  "const rows = page.locator('[role=\"row\"]').filter({ has: page.locator('[role=\"gridcell\"]') });\nconst n = await rows.count();\nfor (let i = 0; i < n; i++) { const s = await rows.nth(i).locator('[role=\"gridcell\"]').nth(3).innerText(); if (s.trim() !== 'Aktiv') throw new Error('Row ' + (i + 1) + ' is ' + s); }\n$setGlobal.rowCount = n;"],
+ ['Sorting of a list that is not a table (dates as dd.mm.yyyy, newest first)','The sort action is for table columns only.',
+  "const t = await page.locator('.card .date').allInnerTexts();\nconst keys = t.map(s => s.trim().split('.').reverse().join(''));\nconst sorted = [...keys].sort().reverse();\nif (keys.join() !== sorted.join()) throw new Error('Not newest first: ' + t.join(', '));"],
+ ['Page load time under a limit','No performance action.',
+  "await page.reload();\nawait page.waitForLoadState('load');\nconst ms = await page.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; return n.domComplete - n.startTime; });\n$setGlobal.loadTimeMs = Math.round(ms);\nif (ms > 3000) throw new Error('Page load took ' + Math.round(ms) + ' ms');"]
+];
 
 /* ---- Pega-style scenario: portal shell + work-area iframe ---- */
 const PEGA_PORTAL = `<div class="portal">
@@ -756,7 +800,8 @@ const GROUPS = [
  {s:'teresa',t:'Part 2 · Waits and navigation', from:9999, to:9999, note:'Playwright auto-waits for actions. Explicit waits are for URL, title, visibility changes and slow screens.'},
  {s:'teresa',t:'Part 3 · Select, check and upload', from:9999, to:9999, note:'Select by text uses label, by value uses the value attribute. Hidden inputs: click the label.'},
  {s:'teresa',t:'Part 4 · Verify steps', from:9999, to:9999, note:'Every Teresa "Verify" becomes await expect(locator).toXxx(). These retry until they pass or time out.'},
- {s:'teresa',t:'Part 5 · Data, conditions, dialogs, frames, windows', from:9999, to:9999, note:'Store values in variables, use if for IF steps, register dialog handlers before the click, chain frameLocator.'}
+ {s:'teresa',t:'Part 5 · Data, conditions, dialogs, frames, windows', from:9999, to:9999, note:'Store values in variables, use if for IF steps, register dialog handlers before the click, chain frameLocator.'},
+ {s:'teresa',t:'Part 6 · The custom Playwright step', from:9999, to:9999, note:'When no action exists, Execute Custom Playwright Actions runs your own code. You get page, $setGlobal to save values, and throw new Error(...) to fail the step.'}
 ];
 
 const EX = [
@@ -1037,6 +1082,16 @@ const EX = [
  {g:26,t:'Element inside an iframe',card:{n:'',s:'Click on #{element}  (element lives in iframe #payment)',el:'payNowButton',l:'#pay',d:''},task:'Enter the frame first. (See the iFrames tab for the full story.)',hint:'page.frameLocator("#payment").locator(...)',ans:`await page.frameLocator('#payment').locator('#pay').click();`},
  {g:26,t:'Nested iframes',card:{n:'',s:'Enter ${test-data} in #{element}  (iframe #payment, then iframe #threeds)',el:'otpInput',l:'input[name="otp"]',d:'123456'},task:'One frameLocator per level.',hint:'page.frameLocator("#payment").frameLocator("#threeds").locator(...)',ans:`await page.frameLocator('#payment').frameLocator('#threeds').locator('input[name="otp"]').fill('123456');`},
  {g:26,t:'New window opens',card:{n:'',s:'Click on #{element}, which opens a new window, then switch to it',el:'openReportLink',l:'#open-report',d:''},task:'Start waiting for the new page BEFORE the click, then click, together in one Promise.all.',hint:'const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(...).click()]);',ans:`const [popup] = await Promise.all([context.waitForEvent('page'), page.locator('#open-report').click()]);`,alts:[`const [popup] = await Promise.all([page.waitForEvent('popup'), page.locator('#open-report').click()]);`]},
+ // ---- Teresa Part 6: the custom Playwright step ----
+ {g:27,t:'Store the page title in a global',card:{n:'',s:'Execute Custom Playwright Actions ${test-data}  (code stored as c:|Actions|)',el:'',l:'',d:'Save the page title in the global variable pageTitle'},task:'Write the code of the custom step. Teresa gives you a ready `page` object and `$setGlobal` to store a global variable.',hint:'$setGlobal.pageTitle = await page.title();',ans:`$setGlobal.pageTitle = await page.title();`},
+ {g:27,t:'Store plain text (the "Store text returns 0" gap)',card:{n:'',s:'Execute Custom Playwright Actions ${test-data}',el:'',l:'p.changed',d:'Store the text of the paragraph in the global lastChange'},task:'The built-in "Store text" returns 0 for a paragraph, because it only reads input values. Read the text yourself.',hint:'innerText() or textContent() on the locator, then assign to $setGlobal.lastChange.',ans:`$setGlobal.lastChange = await page.locator('p.changed').innerText();`,alts:[`$setGlobal.lastChange = await page.locator('p.changed').textContent();`]},
+ {g:27,t:'Store an attribute',card:{n:'',s:'Execute Custom Playwright Actions ${test-data}',el:'',l:'a.terms',d:'Store the href of the link in the global termsUrl'},task:'Translate the step.',hint:'getAttribute("href")',ans:`$setGlobal.termsUrl = await page.locator('a.terms').getAttribute('href');`},
+ {g:27,t:'Store the row count',card:{n:'',s:'Execute Custom Playwright Actions ${test-data}',el:'',l:'table#items tbody tr',d:'Store the number of rows in the global rowCount'},task:'Translate the step.',hint:'await locator.count()',ans:`$setGlobal.rowCount = await page.locator('table#items tbody tr').count();`},
+ {g:27,t:'Read a CSS property',card:{n:'',s:'Execute Custom Playwright Actions ${test-data}',el:'',l:'.error-message',d:'Store the computed font colour in the global errorColor'},task:'Run code in the page: evaluate gets the element and reads its computed style.',hint:'locator.evaluate(el => getComputedStyle(el).color). The browser returns rgb(...).',ans:`$setGlobal.errorColor = await page.locator('.error-message').evaluate(el => getComputedStyle(el).color);`},
+ {g:27,t:'Focus, then Tab',card:{n:'',s:'Execute Custom Playwright Actions ${test-data}',el:'',l:'#firstName',d:'Put the cursor in #firstName and press Tab'},task:'Two calls, in this order.',hint:'locator.focus(); then page.keyboard.press("Tab")',ans:`await page.locator('#firstName').focus(); await page.keyboard.press('Tab');`},
+ {g:27,t:'Reload and wait for the network',card:{n:'',s:'Execute Custom Playwright Actions ${test-data}',el:'',l:'',d:'Reload the page and wait until the network is quiet'},task:'Two calls, in this order.',hint:'page.reload(); then page.waitForLoadState("networkidle")',ans:`await page.reload(); await page.waitForLoadState('networkidle');`},
+ {g:27,t:'Collect JavaScript errors',card:{n:'',s:'Execute Custom Playwright Actions ${test-data}',el:'',l:'',d:'Remember every page error, then reload the page'},task:'Start listening before the reload. Keep the errors in an array called errs.',hint:'const errs = []; page.on("pageerror", e => errs.push(e.message)); then reload.',ans:`const errs = []; page.on('pageerror', e => errs.push(e.message)); await page.reload();`},
+ {g:27,t:'Mock a failing backend call',card:{n:'',s:'Execute Custom Playwright Actions ${test-data}',el:'',l:'**/api/order',d:'Make the order call return HTTP 500'},task:'Intercept the request and answer it yourself with status 500.',hint:'page.route(url, route => route.fulfill({ status: 500 }))',ans:`await page.route('**/api/order', route => route.fulfill({ status: 500 }));`}
 ];
 EX.forEach(e => { if(e.g >= 19 && e.g <= 21) e.mode = 'assert'; });
 
@@ -1367,7 +1422,7 @@ function baseCtx(){
 
 /* ---------- Teresa: recording stand-in for Playwright ---------- */
 const T_STR = Symbol('str');
-const T_ACT = new Set(['click','dblclick','fill','type','pressSequentially','press','check','uncheck','selectOption','hover','setInputFiles','waitFor','goto','waitForURL','waitForTimeout','waitForLoadState','waitForEvent','waitForSelector','textContent','innerText','inputValue','getAttribute','isVisible','isChecked','isEnabled','isDisabled','count','reload','goBack','goForward','on','once','evaluate','accept','dismiss','bringToFront','close','screenshot','focus','blur','clear','dragTo','scrollIntoViewIfNeeded','allTextContents','newContext','newPage']);
+const T_ACT = new Set(['click','dblclick','fill','type','pressSequentially','press','check','uncheck','selectOption','hover','setInputFiles','waitFor','goto','waitForURL','waitForTimeout','waitForLoadState','waitForEvent','waitForSelector','textContent','innerText','inputValue','getAttribute','isVisible','isChecked','isEnabled','isDisabled','count','reload','goBack','goForward','on','once','evaluate','accept','dismiss','bringToFront','close','screenshot','focus','blur','clear','dragTo','scrollIntoViewIfNeeded','allTextContents','newContext','newPage','waitForResponse','waitForRequest','route','fulfill','abort','boundingBox','evaluateAll','reload']);
 function tFmt(v){
   if(v !== null && (typeof v === 'object' || typeof v === 'function') && v[T_STR]) return v[T_STR];
   if(typeof v === 'function') return '[Function]';
@@ -1390,7 +1445,7 @@ function tRecorder(log){
       if(str.endsWith('.locator') || str.endsWith('.frameLocator')) a = a.replace(/^"xpath=/, '"');
       const full = str + '(' + a + ')';
       if(T_ACT.has(name) || /^to[A-Z]/.test(name)) log.push(full);
-      if((name === 'on' || name === 'once') && typeof args[1] === 'function'){ try{ args[1](mk('dialog')); }catch(e){} }
+      if((name === 'on' || name === 'once' || name === 'route') && typeof args[1] === 'function'){ try{ args[1](mk(name === 'route' ? 'route' : 'dialog')); }catch(e){} }
       return mk(full);
     }
   });
@@ -1398,18 +1453,19 @@ function tRecorder(log){
     get(t, p){ return p === 'soft' || p === 'poll' ? expect : undefined; },
     apply(t, th, args){ return mk('expect(' + args.map(tFmt).join(', ') + ')'); }
   });
-  return {page: mk('page'), context: mk('context'), browser: mk('browser'), request: mk('request'), expect};
+  const setG = new Proxy({}, { set(t, p, v){ log.push('$setGlobal.' + String(p) + ' = ' + tFmt(v)); return true; }, get(t, p){ return mk('$setGlobal.' + String(p)); } });
+  return {page: mk('page'), context: mk('context'), browser: mk('browser'), request: mk('request'), expect, $setGlobal: setG, $global: mk('$global'), $profile: mk('$profile'), $element: mk('$element')};
 }
 async function tRun(code){
   const log = [], env = tRecorder(log);
   if(/\bwhile\s*\(\s*(true|1)\s*\)|\bfor\s*\(\s*;\s*;/.test(code)) return {log, error:'Endless loops are not allowed here.'};
   let fn;
-  try{ fn = new AsyncFunction('page', 'expect', 'context', 'browser', 'request', code); }
+  try{ fn = new AsyncFunction('page', 'expect', 'context', 'browser', 'request', '$setGlobal', '$global', '$profile', '$element', code); }
   catch(e){
     if(e && e.name === 'EvalError') return {log, blocked:true, error:'This page does not allow running typed code (content-security policy). Open the GitHub Pages version to practice.'};
     return {log, error:'Syntax error: ' + ((e && e.message) || e)};
   }
-  try{ await Promise.race([fn(env.page, env.expect, env.context, env.browser, env.request), new Promise((_, r) => setTimeout(() => r(new Error('Timed out')), 2000))]); }
+  try{ await Promise.race([fn(env.page, env.expect, env.context, env.browser, env.request, env.$setGlobal, env.$global, env.$profile, env.$element), new Promise((_, r) => setTimeout(() => r(new Error('Timed out')), 2000))]); }
   catch(e){ return {log, error:(e && e.message) || String(e)}; }
   return {log};
 }
@@ -1429,7 +1485,7 @@ function renderTeresa(){
   if(cur === null){
     wrap.appendChild(mkEl('div', 'tcap', 'Free practice'));
     wrap.appendChild(mkEl('p', '', 'Type any Playwright code on the line above and press Check. The panel on the right lists exactly which calls your code made. Pick an exercise to see a Teresa step to translate.'));
-    wrap.appendChild(mkEl('p', 'sub', 'Available objects: page, expect, context, browser, request.'));
+    wrap.appendChild(mkEl('p', 'sub', 'Available objects: page, expect, context, browser, request, $setGlobal.'));
     sb.appendChild(wrap); return;
   }
   const c = EX[cur].card;
@@ -1499,8 +1555,23 @@ function buildTref(){
   const mh = m.insertRow(); ['Playwright method', 'What it does'].forEach(h => { const c = document.createElement('th'); c.textContent = h; mh.appendChild(c); });
   let mn = 0;
   PWMETHODS.forEach(x => { if(q && !(x.join(' ').toLowerCase().includes(q))) return; mn++; const r = m.insertRow(); x.forEach((v, i) => { const c = r.insertCell(); c.textContent = v; if(i === 0) c.className = 'tpw'; }); });
-  if(!n && !mn){ const p = document.createElement('p'); p.className = 'sub'; p.textContent = 'Nothing matches. Try a word such as click, wait, url or checkbox.'; box.appendChild(p); return; }
+  const none = !n && !mn && !TCUSTOM_FORMAT.concat(TCUSTOM, TQUIRKS).some(r => !q || r.join(' ').toLowerCase().includes(q));
+  if(none){ const p = document.createElement('p'); p.className = 'sub'; p.textContent = 'Nothing matches. Try a word such as click, wait, url or checkbox.'; box.appendChild(p); return; }
+  const extra = document.createElement('div');
+  const sect = (title, rowsArr, cols, code) => {
+    const rr = rowsArr.filter(r => !q || r.join(' ').toLowerCase().includes(q)); if(!rr.length) return;
+    const h = document.createElement('h3'); h.textContent = title; extra.appendChild(h);
+    const tb = document.createElement('table'); tb.className = 'cheat tref';
+    const hr2 = tb.insertRow(); cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; hr2.appendChild(th); });
+    rr.forEach(r => { const row = tb.insertRow(); r.forEach((v, i) => { const c = row.insertCell(); if(code && i === r.length - 1){ const pre = document.createElement('pre'); pre.className = 'tcode'; pre.textContent = v; c.appendChild(pre); } else c.textContent = v; }); });
+    extra.appendChild(tb); return rr.length;
+  };
+  const ex1 = sect('The custom Playwright step: how it works', TCUSTOM_FORMAT, ['Topic', 'Details'], false);
+  const ex2 = sect('Custom code scenarios (no built-in action in Teresa QA)', TCUSTOM, ['Scenario', 'Why an action is not enough', 'Code for the custom step'], true);
+  const ex3 = sect('Known quirks (Teresa QA, Nov 2026)', TQUIRKS, ['Quirk', 'Details'], false);
+  if(!n && !mn && !ex1 && !ex2 && !ex3) return;
   if(n){ const h = document.createElement('h3'); h.textContent = 'Teresa actions'; box.appendChild(h); box.appendChild(t); }
+  if(extra.childNodes.length) box.appendChild(extra);
   if(mn){ const h = document.createElement('h3'); h.textContent = 'Playwright methods used'; box.appendChild(h); box.appendChild(m); }
 }
 $('trefq').addEventListener('input', buildTref);

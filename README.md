@@ -8,7 +8,7 @@ A single-page XPath trainer for teams moving to **Playwright** and **Appium**. T
 3. **Type your answer** (XPath, JSONPath or a Playwright-style assertion). Matches highlight live, and you see the matching Playwright or Appium code line.
 4. **Press Check.** Stuck? Use Hint, Show answer, or "Copy prompt for AI help" and paste it into any AI chat.
 
-## Topics (250 exercises)
+## Topics (259 exercises)
 - **Web basics** (40): foundations, predicates and text, axes and tables, challenges, advanced.
 - **iFrames** (49): eleven documents: seven sibling frames, nesting up to three levels, two frames with the same name, a frame with no id, tables inside frames. Shows the matching `page.frameLocator(...)` chain.
 - **Pega** (17): dynamic ids, a work-area iframe, Test IDs (`data-test-id`), property names, grids.

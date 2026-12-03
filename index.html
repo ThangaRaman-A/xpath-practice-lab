@@ -145,6 +145,33 @@ summary{cursor:pointer;color:var(--acc)}
 table.cheat{border-collapse:collapse;font-size:13px;width:100%;margin-top:6px}
 table.cheat td{border-bottom:1px solid var(--line);padding:4px 6px;vertical-align:top}
 table.cheat td:first-child{font-family:ui-monospace,monospace;white-space:nowrap}
+button.mode{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer}
+button.mode.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.mode:disabled{opacity:.6;cursor:default}
+pre.src#out{white-space:pre-wrap;word-break:break-word}
+#sandbox .ifr{border:1px dashed #94a3b8;background:#f8fafc;color:#475569;padding:8px;margin:6px 0;border-radius:4px;font-size:12px}
+#sandbox .hcard{background:#0f172a;color:#e2e8f0;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+#sandbox .hcard .hm{font-weight:700;color:#7dd3fc;margin-right:8px}
+#sandbox .hcard .hs{margin-left:10px;padding:1px 8px;border-radius:10px;font-weight:700}
+#sandbox .hcard .hs.ok{background:#166534;color:#dcfce7}
+#sandbox .hcard .hs.err{background:#991b1b;color:#fee2e2}
+#sandbox .hcard .hh{color:#94a3b8;margin-top:2px}
+#sandbox .jn{margin-left:16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5;white-space:pre-wrap}
+#sandbox > .jn{margin-left:0}
+#sandbox .jk{color:#7c3aed}#sandbox .js{color:#047857}#sandbox .jnum{color:#b45309}#sandbox .jnull{color:#6b7280;font-style:italic}#sandbox .jb{color:#475569}
+.tcard{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.tcap{background:#0f172a;color:#e2e8f0;padding:6px 10px;font-weight:700;font-size:13px}
+.tcap2{background:#eef2ff;color:#3730a3;padding:6px 10px;font-weight:600;font-size:12px}
+.trow{display:flex;gap:10px;padding:6px 10px;border-top:1px solid var(--line);font-size:13px}
+.trow .tk{min-width:84px;color:#64748b}
+.trow .tv{flex:1;overflow-wrap:anywhere}
+.trow .tv.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.tcard p{margin:8px 10px}
+table.tref td.tcat{font-weight:700;background:#f1f5f9;color:#334155}
+table.tref td.tpw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:normal}
+table.tref td:first-child{white-space:nowrap;color:#64748b}
+table.tref th{text-align:left;background:#f1f5f9;color:#334155;padding:4px 6px;font-size:12px}
+#trefbody h3{margin:14px 0 4px;font-size:14px}
 </style>
 </head>
 <body>
@@ -152,9 +179,9 @@ table.cheat td:first-child{font-family:ui-monospace,monospace;white-space:nowrap
   <div class="hd">
     <h1>XPath Playground: type a locator, see what it matches</h1>
     <ol class="how">
-      <li><b>Pick a topic</b> on the left: Web basics, iFrames, Pega or Desktop (Appium).</li>
+      <li><b>Pick a topic</b> on the left: Web basics, iFrames, Pega, Desktop (Appium), JSON / API, or Teresa to Playwright.</li>
       <li><b>Choose an exercise.</b> Its task appears above the input box.</li>
-      <li><b>Type an XPath.</b> Everything it finds lights up on the sample screen, and you see the matching Playwright or Appium code line.</li>
+      <li><b>Type your answer.</b> An XPath (or a JSONPath) lights up everything it finds, and you see the matching Playwright or Appium code line. In JSON / API you can also write assertions, and in the Teresa tab you translate Teresa steps into Playwright code.</li>
       <li><b>Press Check.</b> Stuck? Use Hint, Show answer, or the AI help button.</li>
     </ol>
     <div class="prog"><div id="bar"></div></div>
@@ -172,9 +199,14 @@ table.cheat td:first-child{font-family:ui-monospace,monospace;white-space:nowrap
     <div class="panel">
       <p class="intro" id="scIntro"></p>
       <div class="row" id="frameRow" hidden style="margin:0 0 10px">
-        <label for="frameSel"><b>Document you are querying:</b></label>
+        <label for="frameSel"><b id="docLbl">Document you are querying:</b></label>
         <select id="frameSel"></select>
-        <span class="sub">XPath only sees the document you are inside, like a Playwright frame.</span>
+        <span class="sub" id="docHint"></span>
+      </div>
+      <div class="row" id="modeRow" hidden style="margin:0 0 10px">
+        <button class="mode on" id="modePath">JSONPath: find values</button>
+        <button class="mode" id="modeAssert">Assertions: check values</button>
+        <span class="sub">Pick an exercise and the right mode is chosen for you. For free practice choose it here.</span>
       </div>
       <h2 id="exTitle">Free practice</h2>
       <div class="task" id="exTask">Pick an exercise on the left, or just type any XPath to explore.</div>
@@ -193,14 +225,20 @@ table.cheat td:first-child{font-family:ui-monospace,monospace;white-space:nowrap
       <div class="chips" id="chips"></div>
     </div>
 
+    <div class="panel" id="tref" hidden>
+      <h2>Teresa actions and their Playwright equivalents</h2>
+      <p class="sub">Every Teresa action sentence, what it does, and the Playwright line it becomes. Actions marked custom are project-specific. <b>sel</b> or <b>loc</b> means the locator of the Teresa element. Numbers are NLP numbers from your Teresa QA list.</p>
+      <input class="xp" id="trefq" placeholder="Search the actions (try: checkbox, wait, url, dialog)" autocomplete="off" spellcheck="false">
+      <div id="trefbody"></div>
+    </div>
     <div class="cols">
       <div class="panel"><h2 id="boxTitle">Rendered page (matches highlighted)</h2><div id="sandbox"></div></div>
-      <div class="panel"><h2 id="srcTitle">Source of the document you are querying</h2><pre class="src" id="src"></pre><div class="src" id="tree" hidden></div></div>
+      <div class="panel"><h2 id="srcTitle">Source of the document you are querying</h2><pre class="src" id="src"></pre><div class="src" id="tree" hidden></div><pre class="src" id="out" hidden></pre></div>
     </div>
 
     <div class="panel">
       <h2>Cheat sheet</h2>
-      <details open><summary>Syntax, predicates, text, axes</summary>
+      <details open id="xcheat"><summary>XPath: syntax, predicates, text, axes</summary>
       <table class="cheat">
         <tr><td>//tag</td><td>tag anywhere in the document</td></tr>
         <tr><td>/tag</td><td>direct child only</td></tr>
@@ -220,6 +258,30 @@ table.cheat td:first-child{font-family:ui-monospace,monospace;white-space:nowrap
         <tr><td>//tr[td[.="Bob"]]</td><td>row that has a cell with Bob</td></tr>
         <tr><td>(//x)[last()]</td><td>group first, then pick one across the whole page</td></tr>
         <tr><td>a | b</td><td>union of two paths</td></tr>
+      </table></details>
+      <details id="jcheat"><summary>JSONPath and assertion syntax</summary>
+      <table class="cheat">
+        <tr><td>$</td><td>the whole response body</td></tr>
+        <tr><td>$.user.name &nbsp; $['user']['name']</td><td>property (brackets when the key has a dash or space)</td></tr>
+        <tr><td>$.items[0] &nbsp; [-1:] &nbsp; [0:2] &nbsp; [0,2]</td><td>first, last (use the slice [-1:] for portability), slice (end exclusive), union</td></tr>
+        <tr><td>$.items[*].id</td><td>every item</td></tr>
+        <tr><td>$..id</td><td>deep search: every id at any level</td></tr>
+        <tr><td>[?(@.price &gt; 10)]</td><td>filter: keep items where the condition is true (@ = current item)</td></tr>
+        <tr><td>&amp;&amp; &nbsp; || &nbsp; !</td><td>and, or, not inside a filter</td></tr>
+        <tr><td>@.tags.length &nbsp; @.tags.includes('x') &nbsp; @.name.startsWith('A')</td><td>array and string helpers inside a filter</td></tr>
+        <tr><td>expect(response.status()).toBe(200)</td><td>status code (a method, so use the brackets)</td></tr>
+        <tr><td>response.headers()['content-type']</td><td>headers: names are lowercase</td></tr>
+        <tr><td>toBe(v)</td><td>same value and type (numbers, strings, booleans, null)</td></tr>
+        <tr><td>toEqual(v) &nbsp; toStrictEqual(v)</td><td>deep equality for objects and arrays (Strict also checks undefined keys)</td></tr>
+        <tr><td>toMatchObject({...})</td><td>object contains at least these keys and values</td></tr>
+        <tr><td>toHaveProperty('a.b', v)</td><td>a nested path exists (and has value v)</td></tr>
+        <tr><td>toHaveLength(n) &nbsp; toContain(x) &nbsp; toContainEqual(obj)</td><td>arrays and strings</td></tr>
+        <tr><td>toBeNull &nbsp; toBeUndefined &nbsp; toBeDefined &nbsp; toBeTruthy &nbsp; toBeFalsy</td><td>special values (null and undefined are different)</td></tr>
+        <tr><td>toBeGreaterThan(n) &nbsp; toBeLessThanOrEqual(n) &nbsp; toBeCloseTo(x, 2)</td><td>numbers, decimals</td></tr>
+        <tr><td>toMatch(/regex/)</td><td>strings: formats such as email or ISO date</td></tr>
+        <tr><td>.not.toContain(x)</td><td>negative assertion</td></tr>
+        <tr><td>expect.any(Number) &nbsp; expect.objectContaining({...}) &nbsp; expect.stringContaining('x')</td><td>match by type or part of a value</td></tr>
+        <tr><td>expect.soft(x).toBe(y)</td><td>records the failure and keeps going</td></tr>
       </table></details>
     </div>
   </section>
@@ -301,7 +363,12 @@ const WEB = `<header id="top">
 const FR_MAIN = `<header><h2>Checkout</h2><button class="btn" id="checkout">Checkout</button></header>
 <p class="note">Order total: <b>$120</b></p>
 <iframe id="payment" name="payment" title="Payment form"></iframe>
-<iframe id="chat" name="chat" title="Support chat"></iframe>`;
+<iframe id="chat" name="chat" title="Support chat"></iframe>
+<iframe id="profile" name="profile" title="Profile card"></iframe>
+<iframe id="orders" name="orders" title="My orders"></iframe>
+<iframe name="ad" class="ad" title="Advertisement"></iframe>
+<iframe name="ad" class="ad" title="Advertisement"></iframe>
+<iframe src="/help/center" title="Help center"></iframe>`;
 
 const FR_PAY = `<form id="pay">
   <h3>Card details</h3>
@@ -322,7 +389,8 @@ const FR_3DS = `<h3>Verify your payment</h3>
 <p>Enter the 6-digit code sent to your phone.</p>
 <input name="otp" type="text" maxlength="6" autocomplete="one-time-code" placeholder="123456">
 <button type="button" class="btn btn-primary">Submit</button>
-<button type="button" class="btn">Resend code</button>`;
+<button type="button" class="btn">Resend code</button>
+<iframe id="bank" name="bank" title="Bank authentication"></iframe>`;
 
 const FR_CHAT = `<div class="messages">
   <p class="msg">Agent: Hi! How can I help?</p>
@@ -331,6 +399,165 @@ const FR_CHAT = `<div class="messages">
 </div>
 <textarea name="message" placeholder="Type a message"></textarea>
 <button class="btn btn-primary">Send</button>`;
+
+/* ================= iFrames: extra documents ================= */
+const FR_BANK = `<h3>Bank authentication</h3>
+<label for="bu">User ID</label>
+<input id="bu" name="userid" type="text">
+<label for="bp">Password</label>
+<input id="bp" name="pwd" type="password">
+<button type="button" class="btn btn-primary">Approve</button>
+<button type="button" class="btn">Decline</button>`;
+
+const FR_PROFILE = `<div class="card">
+  <img id="avatar" alt="Profile photo">
+  <h3>Asha Kumar</h3>
+  <p class="email">asha@example.com</p>
+  <button class="btn" id="edit">Edit profile</button>
+</div>`;
+
+const FR_ORDERS = `<table id="orders-table">
+  <thead><tr><th>Order</th><th>Status</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td>O-501</td><td>Shipped</td><td><a href="#">Track</a></td></tr>
+    <tr><td>O-502</td><td>Delivered</td><td><a href="#">Track</a></td></tr>
+    <tr><td>O-503</td><td>Processing</td><td><a href="#">Track</a></td></tr>
+  </tbody>
+</table>
+<iframe id="tracker" name="tracker" title="Shipment tracker"></iframe>`;
+
+const FR_TRACKER = `<ol class="timeline">
+  <li class="done">Packed</li>
+  <li class="done">Shipped</li>
+  <li class="current">Out for delivery</li>
+  <li>Delivered</li>
+</ol>
+<button class="btn" type="button">Refresh</button>`;
+
+const FR_AD1 = `<div class="banner"><h4>Big Sale 50%</h4><a class="cta" href="#">Learn more</a></div>`;
+const FR_AD2 = `<div class="banner"><h4>New Phone</h4><a class="cta" href="#">Learn more</a></div>`;
+
+const FR_HELP = `<input type="search" name="q" placeholder="Search help">
+<ul class="results">
+  <li><a href="#">Reset password</a></li>
+  <li><a href="#">Track an order</a></li>
+  <li><a href="#">Refund policy</a></li>
+</ul>
+<a class="contact" href="#">Contact us</a>`;
+
+/* ================= JSON / API responses ================= */
+const J_USER = {id:42,name:"Asha Kumar",email:"asha@example.com",active:true,age:29,balance:1250.75,nickname:null,roles:["admin","editor"],address:{city:"Chennai",zip:"600001",geo:{lat:13.08,lng:80.27}},createdAt:"2024-03-15T09:15:30Z"};
+const J_ORDERS = {page:1,pageSize:3,total:7,items:[
+  {id:"O-501",status:"shipped",amount:1200,tags:["priority","gift"],customer:{id:42,name:"Asha Kumar"}},
+  {id:"O-502",status:"delivered",amount:450,tags:[],customer:{id:42,name:"Asha Kumar"}},
+  {id:"O-503",status:"processing",amount:2900,tags:["priority"],customer:{id:77,name:"Ravi Singh"}}],
+  links:{next:"/orders?page=2",prev:null}};
+const J_PRODUCTS = [
+  {sku:"A1",name:"Pro Plan",price:1200,inStock:true,tags:["plan","team"]},
+  {sku:"B2",name:"Starter Plan",price:450,inStock:false,tags:["plan"]},
+  {sku:"C3",name:"Enterprise Plan",price:2900,inStock:true,tags:["plan","org","sla"]}];
+const J_ERROR = {type:"https://example.com/problems/invalid-credentials",title:"Invalid credentials",status:401,detail:"The password is incorrect.",errors:[{field:"password",code:"INVALID"},{field:"otp",code:"REQUIRED"}],traceId:"7f3a9c"};
+const J_JSONAPI = {data:[
+  {type:"articles",id:"1",attributes:{title:"XPath basics",views:120},relationships:{author:{data:{type:"people",id:"9"}}}},
+  {type:"articles",id:"2",attributes:{title:"Playwright locators",views:340},relationships:{author:{data:{type:"people",id:"9"}}}}],
+  included:[{type:"people",id:"9",attributes:{name:"Asha"}}],meta:{count:2}};
+const J_GQL = {data:{user:{id:"42",name:"Asha Kumar",orders:{edges:[{node:{id:"O-501",total:1200}},{node:{id:"O-502",total:450}}],pageInfo:{hasNextPage:true,endCursor:"abc123"}}}}};
+const jstr = o => JSON.stringify(o, null, 2);
+
+/* ================= Teresa: action reference ================= */
+/* [category, NLP#, Teresa action, what it does, Playwright equivalent, watch out] */
+const TACTIONS = [
+ ['Waits and navigation','4','Wait until the #{element} is visible','Pauses the test until the element appears on screen, then continues. Fails after the timeout.','await page.locator(sel).waitFor({ state: \'visible\' })','Playwright already waits before click and fill. Use an explicit wait for slow screens or before reading something.'],
+ ['Waits and navigation','59','Wait until the #{element} is not visible','Pauses until the element disappears (spinner gone, dropdown closed).','await page.locator(sel).waitFor({ state: \'hidden\' })','Also passes when the element is not in the page at all.'],
+ ['Waits and navigation','','Wait for the element #{element} to be visible for up to ${test-data} sec','Same as "visible", but with your own maximum wait in seconds.','await loc.waitFor({ state: \'visible\', timeout: sec * 1000 })','Playwright timeouts are milliseconds.'],
+ ['Waits and navigation','29','Wait until the current page has url containing ${test-data}','Waits until the browser address contains the text. Used after a click that changes the page.','await page.waitForURL(/part-of-url/)','A regular expression means "contains". A text needs wildcards: \'**/part**\'.'],
+ ['Waits and navigation','61','Wait until the current page has title containing ${test-data}','Waits until the browser tab title contains the text.','await expect(page).toHaveTitle(/text/)','Retries until it matches or times out.'],
+ ['Waits and navigation','68','Wait for ${test-data} seconds','Fixed pause for a number of seconds.','await page.waitForTimeout(ms)','Last resort: slow and still flaky. Prefer waiting for a condition.'],
+ ['Waits and navigation','','Click on the Back button in the browser','Goes to the previous page in the browser history.','await page.goBack()','Returns null when there is no previous page.'],
+ ['Click and type','45','Click on #{element}','Clicks the element once, in its centre.','await loc.click()','Retries until the element is visible, stable, enabled and not covered.'],
+ ['Click and type','','Right click on the element #{element}','Opens the context menu of the element.','await loc.click({ button: \'right\' })',''],
+ ['Click and type','19','Click on #{element} with text ${test-data}','Out of many matching elements, clicks the one whose text contains the test data.','await loc.filter({ hasText: text }).click()','Use when one locator matches a list, such as suggestions.'],
+ ['Click and type','28','Enter ${test-data} in the #{element} field','Clears the field and puts the text in it at once.','await loc.fill(text)','Does not press keys one by one. For autocomplete use pressSequentially.'],
+ ['Click and type','','Type text ${test-data} into #{element} field','Types the text one key at a time, like a person.','await loc.pressSequentially(text)','Triggers keydown, keypress and keyup, so suggestion lists appear.'],
+ ['Click and type','32','Press Tab Key','Presses Tab on the keyboard, moving focus to the next field. Also closes open dropdowns.','await page.keyboard.press(\'Tab\')','Goes to whichever element has focus. Use loc.press(\'Tab\') to target one.'],
+ ['Click and type','','Press ${test-data} keys(keyboard) (custom)','Presses a key or a key combination, for example Control+A or Enter.','await page.keyboard.press(\'Control+A\')','Join combination keys with +.'],
+ ['Click and type','','Type ${test-data} with line breaks (custom)','Enters text that contains several lines, such as in a textarea.','await loc.fill(\'line 1\\nline 2\')','\\n is the line break.'],
+ ['Click and type','','Click on cell element ${test-data3} in table #{element} where row number is ... and column number is ...','Clicks one cell of a table, found by row and column number.','await page.locator(\'table tbody tr\').nth(r - 1).locator(\'td\').nth(c - 1).click()','Teresa counts from 1. Playwright .nth() counts from 0. XPath [n] counts from 1.'],
+ ['Select, check, upload','51','Select option by text ${test-data} in the list #{element}','Chooses a dropdown option by the text you can see.','await loc.selectOption({ label: text })','Fails with "not a select element" if the element is a custom dropdown. Click and pick the item instead.'],
+ ['Select, check, upload','58','Select option by value ${test-data} in the list #{element}','Chooses a dropdown option by its value attribute.','await loc.selectOption(value)','Avoids typing special characters such as the euro sign.'],
+ ['Select, check, upload','16','Check the checkbox #{element}','Ticks the checkbox (does nothing if already ticked).','await loc.check()','Fails with "not visible" when the site hides the input: click its label instead.'],
+ ['Select, check, upload','44','Check the radio button #{element}','Selects the radio button.','await loc.check()','Same hidden-input rule as the checkbox.'],
+ ['Select, check, upload','','Uncheck the checkbox #{element}','Clears the tick of a checkbox.','await loc.uncheck()','Radio buttons cannot be unchecked.'],
+ ['Select, check, upload','17','Click #{element} and select ${test-data} for file upload','Attaches the file to an upload field.','await loc.setInputFiles(path)','Point the locator to input[type=file]. For a custom button use page.waitForEvent(\'filechooser\').'],
+ ['Select, check, upload','','upload file ${test-data} via #{element}','Same as above, when the upload is a plain file input.','await loc.setInputFiles(path)','Pass an empty array [] to clear the selection.'],
+ ['Verify','26','Verify that the #{element} displays text ${test-data}','Passes when the element text is exactly the test data.','await expect(loc).toHaveText(text)','Ignores extra whitespace. Use a regular expression for a pattern.'],
+ ['Verify','24','Verify that the #{element} display text contains ${test-data}','Passes when the element text contains the test data.','await expect(loc).toContainText(text)','Part of the text is enough.'],
+ ['Verify','43','Verify that the #{element} has value ${test-data}','Passes when an input or select holds this value.','await expect(loc).toHaveValue(value)','Reads the value, not the visible text of a select.'],
+ ['Verify','69','Verify that the #{element} has non-empty value','Passes when the field is not empty, whatever it contains.','await expect(loc).not.toHaveValue(\'\')',''],
+ ['Verify','30','Verify that the element #{element} is checked','Passes when a checkbox or radio is ticked.','await expect(loc).toBeChecked()','Works on a hidden input too, because it only reads the state.'],
+ ['Verify','22','Verify that the #{element} button is clickable','Passes when the button is enabled and can be clicked.','await expect(loc).toBeEnabled()',''],
+ ['Verify','','Verify that the #{element} is disabled','Passes when the control is disabled (greyed out).','await expect(loc).toBeDisabled()',''],
+ ['Verify','49','Verify that the current page displays an element #{element}','Passes when the element is shown. Also used as the condition of an IF block.','await expect(loc).toBeVisible()','As an IF condition write: if (await loc.isVisible()) { ... }'],
+ ['Verify','','Verify that the page does not display #{element}','Passes when the element is not shown.','await expect(loc).toBeHidden()','Also passes when the element does not exist.'],
+ ['Verify','','Actual ${test-data1} Operator ${test-data2} Expected ${test-data3}','Compares two values with an operator (equals, contains, greater than ...).','expect(actual).toBe(expected)  /  toEqual  /  toContain  /  toBeGreaterThan','Choose the matcher from the operator.'],
+ ['Verify','','Verify the PDF contains / has content matching ...','Checks the text inside a downloaded or opened PDF.','Read the PDF with a library such as pdf-parse, then expect(text).toContain(...)','Playwright cannot read PDF text by itself.'],
+ ['Conditions and loops','','IF block (only IF_CONDITION actions, such as "Element #{element} exists")','Runs the child steps only when the condition is true. An ELSE branch is optional.','if (await loc.isVisible()) { ... } else { ... }','isVisible() does not wait, so it never fails the test.'],
+ ['Conditions and loops','','Loop over data variable from starting index ${start} to end index ${end}','Repeats the child steps for each data row in the range.','for (let i = start; i <= end; i++) { ... }','Or create one test per data row with a forEach.'],
+ ['Data and variables','','Store the value / text of #{element} (Get the value of #{element}) (custom)','Reads the value of an element into a variable for later steps.','const v = await loc.inputValue()   or   await loc.textContent()','inputValue() for inputs and selects, textContent() for other elements.'],
+ ['Data and variables','','Store the count of elements matching #{element} into ${test-data}','Counts how many elements match and stores the number.','const n = await loc.count()','count() does not wait: assert first if the list loads late.'],
+ ['Data and variables','','Save ... to ... / Display test data (custom)','Saves a value into a variable, or shows a test data value in the result.','const name = value;  console.log(name)','Plain JavaScript. Teresa shows only the name of a global variable, not its value, in results.'],
+ ['Data and variables','','Global variable g!name (read and assign)','A value shared between steps and test cases.','const name = ... in a shared fixture, or process.env.NAME','Playwright has no built-in global variable store. Keep shared values in a fixture or a config file.'],
+ ['Data and variables','','Extract ... using regex ... (custom)','Pulls part of a text with a regular expression and stores it.','const m = text.match(/O-\\d+/)','Plain JavaScript. No Playwright call.'],
+ ['Data and variables','','Date actions: get current date, calculate, convert, extract, verify','Create and change dates, then compare them.','new Date(), or a library such as dayjs','Plain JavaScript.'],
+ ['Data and variables','','String actions: transform, combine, extract, check','Change, join and check texts.','text.toUpperCase(), \'a\' + \'b\', text.includes(...)','Plain JavaScript.'],
+ ['Data and variables','','Generate ... with test data','Creates generated test data such as random names.','A data library such as faker','Plain JavaScript library.'],
+ ['Data and variables','','Enter the stored session storage value / Fetch the session storage value (custom)','Reads or writes the browser session storage, for example a token.','await page.evaluate(() => sessionStorage.getItem(\'key\'))','Runs inside the page. Keys are text.'],
+ ['Browser, dialogs, windows','','Accept the JavaScript alert / confirm (custom)','Clicks OK on a browser popup message.','page.on(\'dialog\', d => d.accept())','Register BEFORE the click that opens the dialog.'],
+ ['Browser, dialogs, windows','','Enter ... in the JavaScript prompt / accept or dismiss it (custom)','Types an answer into a browser prompt and confirms (or cancels).','page.on(\'dialog\', d => d.accept(\'text\'))','d.dismiss() cancels instead.'],
+ ['Browser, dialogs, windows','','Sign in with username and password / Enter username and password in the popup (custom)','Passes the credentials for a browser basic-auth sign-in popup.','const context = await browser.newContext({ httpCredentials: { username, password } })','Credentials go with every request, so no popup needs clicking.'],
+ ['Browser, dialogs, windows','','Open a new window / switch back to the first page / close the new window (custom)','Works with a second browser window or tab opened by the application.','const [popup] = await Promise.all([context.waitForEvent(\'page\'), loc.click()]); ... await popup.close()','Start waiting for the page before the click that opens it.'],
+ ['Browser, dialogs, windows','','Click in the new window / click in frames of the new window (custom)','Does the step in the new window instead of the first one.','await popup.locator(sel).click()  /  popup.frameLocator(...)','Use the popup variable, not page.'],
+ ['Browser, dialogs, windows','','Elements inside an iframe','Steps on elements that live inside a frame.','await page.frameLocator(\'#frameId\').locator(sel).click()','One frameLocator per nesting level. Practice in the iFrames tab.'],
+ ['Browser, dialogs, windows','','Back office steps / Run the multi-window iframe test flow / Calculate Total Fire Sum Insured Premium (custom, project-specific)','Project-specific flows built for one application.','Write them as helper functions in your test project','Not general Playwright features: copy the logic, not the name.'],
+ ['API','','API step and JSON assertions','Calls an endpoint and checks the JSON response.','const res = await request.get(url); expect(await res.json()).toMatchObject({ ... })','Practice in the JSON / API tab.']
+];
+/* Playwright methods used above: [method, what it does] */
+const PWMETHODS = [
+ ['page.locator(selector)','Finds elements by a CSS selector or XPath ("xpath=//..."). Nothing happens until you act on it, and it re-finds the element each time.'],
+ ['locator.nth(n)  .first()  .last()','Picks one match from many. nth counts from 0.'],
+ ['locator.filter({ hasText })','Keeps only the matches whose text contains the given text.'],
+ ['page.frameLocator(selector)','Enters an iframe so the next locator searches inside it. Chain it once per nesting level.'],
+ ['locator.click()','Clicks the element after waiting until it is visible, stable, enabled and not covered. Option: { button: \'right\' }.'],
+ ['locator.dblclick()','Double-clicks the element.'],
+ ['locator.hover()','Moves the mouse over the element, for example to open a hover menu.'],
+ ['locator.fill(text)','Clears an input and sets its text at once. Does not fire key events.'],
+ ['locator.pressSequentially(text)','Types the text key by key, firing key events. Use for autocomplete fields.'],
+ ['page.keyboard.press(key)','Presses a key or combination on whatever has focus: Tab, Enter, Control+A.'],
+ ['locator.check()  .uncheck()','Ticks or clears a checkbox or radio, and verifies the state changed.'],
+ ['locator.selectOption(...)','Chooses a dropdown option. A text means value; { label } means visible text.'],
+ ['locator.setInputFiles(path)','Attaches a file to an input of type file.'],
+ ['locator.waitFor({ state })','Waits until the element is visible, hidden, attached or detached.'],
+ ['page.waitForURL(url)','Waits until the address matches a regular expression or a pattern with **.'],
+ ['page.waitForTimeout(ms)','Waits a fixed time in milliseconds. A last resort.'],
+ ['page.goto(url)  page.goBack()','Opens an address, or goes back in history.'],
+ ['locator.isVisible()','Returns true or false immediately, without waiting. Good for IF conditions.'],
+ ['locator.count()','Returns how many elements match right now.'],
+ ['locator.inputValue()','Returns the value of an input or select.'],
+ ['locator.textContent()  .innerText()','Returns the text of an element.'],
+ ['expect(locator).toHaveText(text)','Passes when the text equals the given text. It keeps retrying until it matches or times out.'],
+ ['expect(locator).toContainText(text)','Passes when the text contains the given text.'],
+ ['expect(locator).toHaveValue(value)','Passes when an input holds the value.'],
+ ['expect(locator).toBeChecked()','Passes when a checkbox or radio is ticked.'],
+ ['expect(locator).toBeEnabled()  .toBeDisabled()','Passes when the control is enabled or disabled.'],
+ ['expect(locator).toBeVisible()  .toBeHidden()','Passes when the element is shown or not shown.'],
+ ['expect(page).toHaveTitle(...)  .toHaveURL(...)','Passes when the tab title or address matches.'],
+ ['.not','Turns any assertion around: expect(loc).not.toHaveValue(\'\').'],
+ ['page.on(\'dialog\', handler)','Handles alert, confirm and prompt popups. Call dialog.accept() or dialog.dismiss(). Register before the click.'],
+ ['context.waitForEvent(\'page\')','Waits for a new window or tab and returns it.'],
+ ['browser.newContext(options)','Starts a clean browser session, optionally with credentials, storage or a viewport.'],
+ ['page.evaluate(fn)','Runs JavaScript inside the page and returns the result.']
+];
+const TERESA_INTRO = 'Teresa runs your test steps on Playwright. Each Teresa step (an action sentence, an element with a locator, and test data) turns into one or two lines of Playwright code. Learn the mapping here: read the action reference (every action says what it does), then pick an exercise, look at the Teresa step card, and type the Playwright line that does the same. Your code runs against a recording stand-in for the page, so it is checked by what it does: which locator, which method, which value. Numbers like NLP 45 follow your Teresa QA action list and can differ per environment. Actions marked "custom" are project-specific additions in your Teresa QA.';
 
 /* ---- Pega-style scenario: portal shell + work-area iframe ---- */
 const PEGA_PORTAL = `<div class="portal">
@@ -439,18 +666,25 @@ const DESK = `<Window AutomationId="MainWindow" Name="Claims Desktop" ClassName=
 </Window>`;
 
 /* ================= Scenarios ================= */
-const ORDER = ['web','frames','pega','desktop'];
+const ORDER = ['web','frames','pega','desktop','json','teresa'];
 const SC = {
   web: {name:'Web basics', kind:'html',
     intro:'Start here. Levels 1 to 4 build XPath up from the basics, and Level 5 has advanced items. Go at your own pace.',
     frames:[{id:'main',label:'Page',path:[],src:WEB}]},
   frames: {name:'iFrames', kind:'html',
-    intro:'XPath only sees the document it runs in. An iframe is a closed box: from the parent page you can select the iframe element itself, but not anything inside it. In Playwright you step in with page.frameLocator(...) and then use locators inside; nested frames chain frameLocator calls. Use "Document you are querying" to switch frames, as you would in a test.',
+    intro:'XPath only sees the document it runs in. An iframe is a closed box: from the parent page you can select the iframe element itself, but not anything inside it. In Playwright you step in with page.frameLocator(...) and then use locator(\"xpath=...\"). This page has seven sibling frames, frames nested two and three levels deep, two frames with the same name, and a frame with no id. Pick the document in the dropdown to practice inside it.',
     frames:[
       {id:'main',label:'Main page',path:[],src:FR_MAIN},
       {id:'payment',label:'Frame #payment',path:['#payment'],src:FR_PAY},
-      {id:'threeds',label:'Nested: #payment, then #threeds',path:['#payment','#threeds'],src:FR_3DS},
-      {id:'chat',label:'Frame #chat',path:['#chat'],src:FR_CHAT}]},
+      {id:'threeds',label:'Nested (2 levels): #payment, #threeds',path:['#payment','#threeds'],src:FR_3DS},
+      {id:'bank',label:'Nested (3 levels): #payment, #threeds, #bank',path:['#payment','#threeds','#bank'],src:FR_BANK},
+      {id:'chat',label:'Frame #chat',path:['#chat'],src:FR_CHAT},
+      {id:'profile',label:'Frame #profile',path:['#profile'],src:FR_PROFILE},
+      {id:'orders',label:'Frame #orders',path:['#orders'],src:FR_ORDERS},
+      {id:'tracker',label:'Nested (2 levels): #orders, #tracker',path:['#orders','#tracker'],src:FR_TRACKER},
+      {id:'ad1',label:'Ad frame 1 (iframe.ad, first)',path:[{sel:'iframe.ad',nth:0}],src:FR_AD1},
+      {id:'ad2',label:'Ad frame 2 (iframe.ad, second)',path:[{sel:'iframe.ad',nth:1}],src:FR_AD2},
+      {id:'help',label:'Help center (no id, found by title)',path:['iframe[title="Help center"]'],src:FR_HELP}]},
   pega: {name:'Pega', kind:'html',
     intro:'Simplified, Pega-style web markup for practice; always confirm against your own app version in DevTools. Pega generates element ids at runtime, so they can change, and the work area often sits in an iframe named like PegaGadget0Ifr. Pega recommends the Test ID (the data-test-id attribute) as the stable anchor, then property names (name="$PpyWorkPage$p...") and data-ctl, then visible labels. In Playwright, set testIdAttribute to "data-test-id" so getByTestId works. In some recent versions data-test-id only renders when the access group has the PegaRULES:TestID role. Pega also advises waiting for its document state tracker after ajax refreshes.',
     frames:[
@@ -458,28 +692,51 @@ const SC = {
       {id:'work',label:'Work area: PegaGadget0Ifr',path:['iframe[name="PegaGadget0Ifr"]'],src:PEGA_WORK}]},
   desktop: {name:'Desktop (Appium)', kind:'xml',
     intro:'A simplified Windows UI Automation tree, like the XML page source Appium returns for a desktop app. Tags are control types (Button, Edit, Window), and attributes are UIA properties (AutomationId, Name, ClassName, IsEnabled). In Appium prefer "accessibility id" (AutomationId) first, then name or class name. XPath scans the whole tree and is the slowest strategy, so use it when nothing else is unique. Your real app has more attributes; use Appium Inspector to see your own tree.',
-    frames:[{id:'main',label:'UI tree',path:[],src:DESK}]}
+    frames:[{id:'main',label:'UI tree',path:[],src:DESK}]},
+  json: {name:'JSON / API', kind:'json',
+    intro:'API testing in Playwright means calling an endpoint, reading the JSON, and checking it. Two skills: (1) JSONPath finds values inside a response, such as $.items[?(@.amount > 1000)].id. (2) Assertions check them, such as expect(body.items).toHaveLength(3). Use the two buttons below the title to switch. Six response shapes are included: single object, paginated list, top-level array, error, JSON:API and GraphQL.',
+    frames:[
+      {id:'main',label:'GET /users/42 (single object)',method:'GET',url:'https://api.shop.test/users/42',status:200,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'},src:jstr(J_USER)},
+      {id:'orders',label:'GET /orders?page=1 (paginated list)',method:'GET',url:'https://api.shop.test/orders?page=1&pageSize=3',status:200,headers:{'content-type':'application/json; charset=utf-8','x-total-count':'7'},src:jstr(J_ORDERS)},
+      {id:'products',label:'GET /products (array at the top)',method:'GET',url:'https://api.shop.test/products',status:200,headers:{'content-type':'application/json'},src:jstr(J_PRODUCTS)},
+      {id:'error',label:'POST /login (401 error body)',method:'POST',url:'https://api.shop.test/login',status:401,headers:{'content-type':'application/problem+json','www-authenticate':'Bearer'},src:jstr(J_ERROR)},
+      {id:'jsonapi',label:'GET /articles (JSON:API format)',method:'GET',url:'https://api.shop.test/articles',status:200,headers:{'content-type':'application/vnd.api+json'},src:jstr(J_JSONAPI)},
+      {id:'gql',label:'POST /graphql (GraphQL)',method:'POST',url:'https://api.shop.test/graphql',status:200,headers:{'content-type':'application/json'},src:jstr(J_GQL)}]},
+  teresa: {name:'Teresa → Playwright', kind:'teresa', intro:TERESA_INTRO,
+    frames:[{id:'main',label:'Teresa step',src:'{}'}]}
 };
 
 const GROUPS = [
- // Web basics (0-4)
  {s:'web',t:'Level 1 · Foundations', from:0, to:25, note:'Learn: //tag, [@attr="v"], [@attr], normalize-space(). Always start relative with //.'},
  {s:'web',t:'Level 2 · Predicates & text', from:25, to:55, note:'Learn: [n], last(), and/or/not(), starts-with(), contains(), class tokens.'},
  {s:'web',t:'Level 3 · Axes & table patterns', from:55, to:90, note:'Learn: parent::, following-sibling::, //tr[td[.="X"]]//button. This is where XPath beats CSS.'},
  {s:'web',t:'Level 4 · Challenges', from:90, to:120, note:'Combine everything. Then copy your best answers into page.locator("xpath=...").'},
  {s:'web',t:'Level 5 · Advanced', from:9999, to:9999, note:'Learn: | union, count(), translate(), ancestor::, preceding-sibling::x[1], (path)[n] grouping, numeric compare, attribute nodes. Scroll the page: a Shop section was added.'},
- // iFrames (5-7)
- {s:'frames',t:'Part 1 · Find the frame (main page)', from:9999, to:9999, note:'From the parent page you can only select the iframe element. Playwright: page.frameLocator("#payment").'},
- {s:'frames',t:'Part 2 · Work inside a frame', from:9999, to:9999, note:'Switch document: the page is a different DOM now. Playwright: page.frameLocator("#payment").locator("xpath=...").'},
- {s:'frames',t:'Part 3 · Nested frames & chat', from:9999, to:9999, note:'Chain frameLocator for nested frames. Selenium/Appium-web equivalent: switchTo().frame(...) once per level.'},
- // Pega (8-10)
+ // iFrames (5-9)
+ {s:'frames',t:'Part 1 · Meet the frames (main page)', from:9999, to:9999, note:'From the parent page you can only select the iframe element itself. Playwright: page.frameLocator("#payment"). Two frames with the same name need .first() or .nth().'},
+ {s:'frames',t:'Part 2 · Work inside one frame', from:9999, to:9999, note:'Switch document: the page is a different DOM now. Playwright: page.frameLocator("#payment").locator("xpath=...").'},
+ {s:'frames',t:'Part 3 · Tables in a frame, and repeated frames', from:9999, to:9999, note:'The same XPath can find different things in different frames: first choose the right frame, then the element.'},
+ {s:'frames',t:'Part 4 · Nested frames (2 and 3 levels)', from:9999, to:9999, note:'Chain frameLocator once per level: page.frameLocator("#payment").frameLocator("#threeds").frameLocator("#bank"). Selenium: switchTo().frame(...) once per level.'},
+ {s:'frames',t:'Part 5 · Challenges', from:9999, to:9999, note:'Combine conditions, siblings, translate() and count() inside frames.'},
  {s:'pega',t:'Part 1 · Portal shell (main page)', from:9999, to:9999, note:'Gadget iframe ids end in Ifr and the number can change. Do not hard-code it.'},
  {s:'pega',t:'Part 2 · Case form (inside the work-area iframe)', from:9999, to:9999, note:'Dynamic ids (like ae5b2f1c) are not safe. Use Test ID, property name, data-ctl or the label.'},
  {s:'pega',t:'Part 3 · Grid rows', from:9999, to:9999, note:'Anchor on the row content, then go down to the action inside that row.'},
- // Desktop (11-13)
  {s:'desktop',t:'Part 1 · Read the tree', from:9999, to:9999, note:'Tag = control type. Attribute = UIA property. Appium: accessibility id = AutomationId, name = Name, class name = ClassName.'},
  {s:'desktop',t:'Part 2 · State, scope and relationships', from:9999, to:9999, note:'IsEnabled, IsSelected and ToggleState are strings in the XML: compare with "True", "False", "1", "0".'},
- {s:'desktop',t:'Part 3 · Grids and dialogs', from:9999, to:9999, note:'Scope to the dialog or grid first, then pick the control inside it.'}
+ {s:'desktop',t:'Part 3 · Grids and dialogs', from:9999, to:9999, note:'Scope to the dialog or grid first, then pick the control inside it.'},
+ // JSON / API (16-21)
+ {s:'json',t:'Part 1 · JSONPath basics (find values)', from:9999, to:9999, note:'$ is the whole response. .key goes into an object, [n] picks from an array, [*] means all, .. searches every level.'},
+ {s:'json',t:'Part 2 · Lists and filters', from:9999, to:9999, note:'[?(@.field > 10 && @.tags.length > 0)] keeps only the items that satisfy the condition. @ is the current item.'},
+ {s:'json',t:'Part 3 · Other response formats', from:9999, to:9999, note:'Error bodies, JSON:API (attributes, relationships, included) and GraphQL (data, edges, node) are just JSON with a different shape.'},
+ {s:'json',t:'Part 4 · Assertions: status, headers, simple values', from:9999, to:9999, note:'Write Playwright-style expect(...). Your assertion must pass on the real response AND fail on broken versions of it. Variables: response, body.'},
+ {s:'json',t:'Part 5 · Assertions: objects and arrays', from:9999, to:9999, note:'toEqual, toMatchObject, toHaveProperty, toContainEqual, toHaveLength, asymmetric matchers, loops and expect.soft.'},
+ {s:'json',t:'Part 6 · Assertions: errors and other formats', from:9999, to:9999, note:'Negative testing, problem+json, JSON:API relationships and GraphQL pagination.'},
+ // Teresa (22-26)
+ {s:'teresa',t:'Part 1 · Click, type and keys', from:9999, to:9999, note:'Teresa element = page.locator(locator). The action sentence decides the method: click, fill, press, hover.'},
+ {s:'teresa',t:'Part 2 · Waits and navigation', from:9999, to:9999, note:'Playwright auto-waits for actions. Explicit waits are for URL, title, visibility changes and slow screens.'},
+ {s:'teresa',t:'Part 3 · Select, check and upload', from:9999, to:9999, note:'Select by text uses label, by value uses the value attribute. Hidden inputs: click the label.'},
+ {s:'teresa',t:'Part 4 · Verify steps', from:9999, to:9999, note:'Every Teresa "Verify" becomes await expect(locator).toXxx(). These retry until they pass or time out.'},
+ {s:'teresa',t:'Part 5 · Data, conditions, dialogs, frames, windows', from:9999, to:9999, note:'Store values in variables, use if for IF steps, register dialog handlers before the click, chain frameLocator.'}
 ];
 
 const EX = [
@@ -530,76 +787,261 @@ const EX = [
  {g:4,t:'Stretch: enabled Buy actions',task:'Select the "Buy" actions of in-stock cards only (stock span class is exactly "stock").',hint:'Card filter [span[@class="stock"]], then //span[@role="button"][...Buy].',ans:'//div[@data-price][span[@class="stock"]]//span[@role="button"][normalize-space()="Buy"]'},
 
  // ---- iFrames ----
- {g:5,f:'main',t:'Both iframes',task:'Select every iframe on the main page. Notice the count: the nested 3-D Secure frame is NOT visible from here.',hint:'//iframe. The third frame lives inside the payment frame’s own document.',ans:'//iframe'},
+ // ---- iFrames Part 1: meet the frames (main page) ----
+ {g:5,f:'main',t:'Every iframe',task:'Select every iframe on the main page. Count them: frames nested inside other frames are NOT visible from here.',hint:'//iframe. The page has 7 frame elements.',ans:'//iframe'},
  {g:5,f:'main',t:'Frame by title',task:'Select the iframe titled "Support chat".',hint:'//iframe[@title="..."]',ans:'//iframe[@title="Support chat"]'},
  {g:5,f:'main',t:'Frame by name prefix',task:'Select the iframe whose name starts with "pay".',hint:'starts-with(@name,"...")',ans:'//iframe[starts-with(@name,"pay")]'},
- {g:6,f:'payment',t:'Card number by label',task:'Select the Card number input using its label text.',hint:'label → following-sibling::input[1]',ans:'//label[normalize-space()="Card number"]/following-sibling::input[1]'},
+ {g:5,f:'main',t:'Two frames, same name',task:'Two advertisement frames share the same name and class. Select both of them using the class "ad".',hint:'//iframe[@class="ad"] returns 2 matches. In Playwright that is 2 frames, so you must pick one with .first() or .nth(1).',ans:'//iframe[@class="ad"]'},
+ {g:5,f:'main',t:'Frames with no id',task:'Select every iframe that has no id attribute.',hint:'not(@id). Frames without id or name are common in real apps.',ans:'//iframe[not(@id)]'},
+ {g:5,f:'main',t:'Frame by its src',task:'Select the Help center frame using part of its src attribute.',hint:'contains(@src,"help")',ans:'//iframe[contains(@src,"help")]'},
+ // ---- iFrames Part 2: inside one frame ----
+ {g:6,f:'payment',t:'Card number by label',task:'Inside the payment frame, select the Card number input using its label text.',hint:'label, then following-sibling::input[1]',ans:'//label[normalize-space()="Card number"]/following-sibling::input[1]'},
  {g:6,f:'payment',t:'Required card fields',task:'Select every required input in the payment form.',hint:'//input[@required] (3 matches).',ans:'//input[@required]'},
  {g:6,f:'payment',t:'Pay now button',task:'Select the "Pay now" button.',hint:'normalize-space() on the button text.',ans:'//button[normalize-space()="Pay now"]'},
+ {g:6,f:'payment',t:'Secondary button',task:'Select the button that is NOT the primary one.',hint:'//button[not(contains(@class,"btn-primary"))]',ans:'//button[not(contains(@class,"btn-primary"))]'},
  {g:6,f:'payment',t:'The nested iframe element',task:'Select the nested 3-D Secure iframe element. This is what you locate before stepping into it.',hint:'//iframe[@id="..."]',ans:'//iframe[@id="threeds"]'},
- {g:7,f:'threeds',t:'One-time-code input',task:'Select the code input using its autocomplete attribute.',hint:'@autocomplete="one-time-code"',ans:'//input[@autocomplete="one-time-code"]'},
- {g:7,f:'threeds',t:'Resend button',task:'Select the Resend code button.',hint:'contains(normalize-space(.),"Resend")',ans:'//button[contains(normalize-space(.),"Resend")]'},
- {g:7,f:'chat',t:'Message box',task:'Select the message textarea by its name.',hint:'//textarea[@name="..."]',ans:'//textarea[@name="message"]'},
- {g:7,f:'chat',t:'Last chat message',task:'Select the last message in the messages list.',hint:'//div[@class="messages"]/p[last()]',ans:'//div[@class="messages"]/p[last()]'},
- {g:7,f:'chat',t:'Agent messages only',task:'Select only the messages that start with "Agent:".',hint:'starts-with(normalize-space(.),"Agent:")',ans:'//p[starts-with(normalize-space(.),"Agent:")]'},
+ {g:6,f:'profile',t:'Avatar by alt text',task:'Inside the profile frame, select the image whose alt is "Profile photo".',hint:'//img[@alt="..."]',ans:'//img[@alt="Profile photo"]'},
+ {g:6,f:'profile',t:'Email line',task:'Select the paragraph with class "email".',hint:'//p[@class="email"]',ans:'//p[@class="email"]'},
+ {g:6,f:'profile',t:'Right after the name',task:'Select the first paragraph that comes after the heading "Asha Kumar" (a sibling of the heading).',hint:'//h3[...]/following-sibling::p[1]',ans:'//h3[normalize-space()="Asha Kumar"]/following-sibling::p[1]'},
+ {g:6,f:'profile',t:'Edit button',task:'Select the Edit profile button by its id.',hint:'//button[@id="..."]',ans:'//button[@id="edit"]'},
+ {g:6,f:'chat',t:'Message box',task:'Inside the chat frame, select the message textarea by its name.',hint:'//textarea[@name="..."]',ans:'//textarea[@name="message"]'},
+ {g:6,f:'chat',t:'Last chat message',task:'Select the last message in the messages list.',hint:'//div[@class="messages"]/p[last()]',ans:'//div[@class="messages"]/p[last()]'},
+ {g:6,f:'chat',t:'Agent messages only',task:'Select only the messages that start with "Agent:".',hint:'starts-with(normalize-space(.),"Agent:")',ans:'//p[starts-with(normalize-space(.),"Agent:")]'},
+ {g:6,f:'help',t:'Search box',task:'Inside the Help center frame (found by its title, it has no id), select the search input.',hint:'//input[@type="search"]',ans:'//input[@type="search"]'},
+ {g:6,f:'help',t:'All result links',task:'Select every link inside the results list.',hint:'//ul[@class="results"]//a (3 matches).',ans:'//ul[@class="results"]//a'},
+ {g:6,f:'help',t:'Contact us',task:'Select the Contact us link by its class.',hint:'//a[@class="contact"]',ans:'//a[@class="contact"]'},
+ {g:6,f:'help',t:'Next result',task:'Select the link of the result that comes right after "Reset password".',hint:'li[a="..."]/following-sibling::li[1]/a',ans:'//li[a="Reset password"]/following-sibling::li[1]/a'},
+ // ---- iFrames Part 3: tables in a frame and repeated frames ----
+ {g:7,f:'orders',t:'Order rows',task:'Inside the orders frame, select all three order rows of the table body.',hint:'//tbody/tr',ans:'//tbody/tr'},
+ {g:7,f:'orders',t:'Track link of O-502',task:'Select the Track link in the row of order O-502.',hint:'//tr[td[1]="..."]//a',ans:'//tr[td[1]="O-502"]//a'},
+ {g:7,f:'orders',t:'Status of O-503',task:'Select the Status cell (2nd cell) of order O-503.',hint:'//tr[td[normalize-space()="O-503"]]/td[2]',ans:'//tr[td[normalize-space()="O-503"]]/td[2]'},
+ {g:7,f:'orders',t:'Not delivered',task:'Select the order id cell (1st cell) of every order that is NOT Delivered.',hint:'//tr[td[2]!="Delivered"]/td[1] (2 matches; the header row has no td).',ans:'//tr[td[2]!="Delivered"]/td[1]'},
+ {g:7,f:'orders',t:'Tracker frame element',task:'This frame holds yet another frame. Select the tracker iframe element.',hint:'//iframe[@id="tracker"]',ans:'//iframe[@id="tracker"]'},
+ {g:7,f:'ad1',t:'Ad 1: call to action',task:'In the FIRST ad frame, select the "Learn more" link. Playwright: page.frameLocator("iframe.ad").first()',hint:'//a[@class="cta"]',ans:'//a[@class="cta"]'},
+ {g:7,f:'ad2',t:'Ad 2: heading',task:'In the SECOND ad frame, select the heading. Playwright: page.frameLocator("iframe.ad").nth(1)',hint:'//h4',ans:'//h4'},
+ {g:7,f:'ad2',t:'Same XPath, other frame',task:'Select the link whose class is "cta". The very same XPath worked in ad 1: only the frame you chose changed what it found.',hint:'//a[@class="cta"]',ans:'//a[@class="cta"]'},
+ // ---- iFrames Part 4: nested frames ----
+ {g:8,f:'threeds',t:'One-time-code input',task:'Inside #payment, then #threeds: select the code input using its autocomplete attribute.',hint:'@autocomplete="one-time-code"',ans:'//input[@autocomplete="one-time-code"]'},
+ {g:8,f:'threeds',t:'Resend button',task:'Select the Resend code button.',hint:'contains(normalize-space(.),"Resend")',ans:'//button[contains(normalize-space(.),"Resend")]'},
+ {g:8,f:'threeds',t:'Frame inside the frame',task:'Select the bank iframe element inside this document. One more level down.',hint:'//iframe[@id="bank"]',ans:'//iframe[@id="bank"]'},
+ {g:8,f:'bank',t:'User ID field',task:'Third level: #payment, #threeds, #bank. Select the User ID input by its name.',hint:'//input[@name="userid"]',ans:'//input[@name="userid"]'},
+ {g:8,f:'bank',t:'Password field',task:'Select the password input by its type.',hint:'//input[@type="password"]',ans:'//input[@type="password"]'},
+ {g:8,f:'bank',t:'Approve button',task:'Select the primary (Approve) button using its class.',hint:'contains(@class,"btn-primary")',ans:'//button[contains(@class,"btn-primary")]'},
+ {g:8,f:'bank',t:'Decline button',task:'Select the Decline button by its text.',hint:'normalize-space()="Decline"',ans:'//button[normalize-space()="Decline"]'},
+ {g:8,f:'tracker',t:'Current step',task:'In #orders, then #tracker: select the timeline step with class "current".',hint:'//li[@class="current"]',ans:'//li[@class="current"]'},
+ {g:8,f:'tracker',t:'Finished steps',task:'Select every step with class "done".',hint:'//li[@class="done"] (2 matches).',ans:'//li[@class="done"]'},
+ {g:8,f:'tracker',t:'After the current step',task:'Select the steps that come after the current one.',hint:'//li[@class="current"]/following-sibling::li',ans:'//li[@class="current"]/following-sibling::li'},
+ {g:8,f:'tracker',t:'Last step',task:'Select the last step of the timeline.',hint:'//ol/li[last()]',ans:'//ol/li[last()]'},
+ {g:8,f:'tracker',t:'Refresh button',task:'Select the Refresh button.',hint:'normalize-space()="Refresh"',ans:'//button[normalize-space()="Refresh"]'},
+ {g:8,f:'tracker',t:'How many steps?',task:'Return the NUMBER of steps in the timeline (not the elements).',hint:'count(//li)',ans:'count(//li)'},
+ // ---- iFrames Part 5: challenges ----
+ {g:9,f:'payment',t:'Required AND name starts with c',task:'Select required inputs whose name starts with "c" (cardnumber and cvc, not exp-date).',hint:'//input[@required and starts-with(@name,"c")]',ans:'//input[@required and starts-with(@name,"c")]'},
+ {g:9,f:'tracker',t:'Step before current',task:'Select the step right BEFORE the current one.',hint:'preceding-sibling::li[1]',ans:'//li[@class="current"]/preceding-sibling::li[1]'},
+ {g:9,f:'orders',t:'Track link of the Processing order',task:'Select the Track link of whichever order has the status Processing.',hint:'//tr[td[2]="Processing"]//a',ans:'//tr[td[2]="Processing"]//a'},
+ {g:9,f:'help',t:'Results mentioning order',task:'Select the link of every result whose text contains "order", in any letter case.',hint:'translate() lowercases text: contains(translate(.,"ORDER","order"),"order")',ans:'//li[contains(translate(.,"ORDER","order"),"order")]/a'},
+ {g:9,f:'bank',t:'Both credential inputs',task:'Select the text input and the password input together, with one XPath.',hint:'//input[@type="text" or @type="password"]',ans:'//input[@type="text" or @type="password"]'},
+ {g:9,f:'chat',t:'Count agent messages',task:'Return the number of messages that start with "Agent:".',hint:'count(//p[starts-with(.,"Agent:")])',ans:'count(//p[starts-with(.,"Agent:")])'},
 
  // ---- Pega ----
- {g:8,f:'main',t:'Gadget iframe, flexibly',task:'Select the work-area iframe without hard-coding its number. Its id starts with "PegaGadget".',hint:'starts-with(@id,"PegaGadget"). The number (0, 1, 2…) can change between sessions.',ans:'//iframe[starts-with(@id,"PegaGadget")]'},
- {g:8,f:'main',t:'Create button by title',task:'Select the Create button using its title attribute.',hint:'//button[@title="..."]',ans:'//button[@title="Create new work"]'},
- {g:8,f:'main',t:'Worklist menu link',task:'Select the link (a) of the "Worklist" menu item. The text is in a nested span.',hint:'//li[.//span[...]]//a',ans:'//li[.//span[normalize-space()="Worklist"]]//a'},
- {g:8,f:'main',t:'Active tab label',task:'Select the label of the currently active tab.',hint:'Class contains both "tab" and "active", then the span.tab-label inside.',ans:'//div[contains(@class,"tab") and contains(@class,"active")]//span[@class="tab-label"]'},
- {g:8,f:'main',t:'Everything with a Test ID',task:'Select every element that carries a data-test-id attribute.',hint:'//*[@data-test-id] (5 on this page).',ans:'//*[@data-test-id]'},
- {g:9,f:'work',t:'First name by label',task:'Select the First name input using its label text. The id is dynamic, so do not use it.',hint:'label that has a span with the text, then following-sibling::input[1].',ans:'//label[.//span[normalize-space()="First name"]]/following-sibling::input[1]'},
- {g:9,f:'work',t:'By property name',task:'Select the Last name input using part of its name attribute: the property pLastName.',hint:'contains(@name,"pLastName")',ans:'//input[contains(@name,"pLastName")]'},
- {g:9,f:'work',t:'By control type',task:'Select the dropdown using its data-ctl attribute.',hint:'//select[@data-ctl="Dropdown"]',ans:'//select[@data-ctl="Dropdown"]'},
- {g:9,f:'work',t:'Submit by Test ID',task:'Select the Submit button using its data-test-id "202403150915300000301".',hint:'//button[@data-test-id="..."]. This is the anchor Pega recommends.',ans:'//button[@data-test-id="202403150915300000301"]'},
- {g:9,f:'work',t:'Required fields',task:'Select the inputs of fields that show a required indicator (the red asterisk).',hint:'field-item that contains span.required-indicator, then //input.',ans:'//div[@class="field-item"][.//span[@class="required-indicator"]]//input'},
- {g:9,f:'work',t:'Inline error text',task:'Select the error text span inside the inline error box.',hint:'//div[contains(@class,"iconError")]//span',ans:'//div[contains(@class,"iconError")]//span'},
- {g:9,f:'work',t:'Case status',task:'Select the status badge that comes right after the case title (h1 containing SR-1001).',hint:'h1 → following-sibling::span[1]',ans:'//h1[contains(.,"SR-1001")]/following-sibling::span[1]'},
- {g:9,f:'work',t:'Case action buttons',task:'Select all case buttons that have the class "pzbutton".',hint:'contains(@class,"pzbutton") (3 matches).',ans:'//button[contains(@class,"pzbutton")]'},
- {g:10,f:'work',t:'Delete for Monitor',task:'Select the Delete button in the grid row for "Monitor".',hint:'Row with a matching td, then the button with title "Delete this row".',ans:'//table[contains(@class,"gridTable")]//tr[td[normalize-space()="Monitor"]]//button[@title="Delete this row"]'},
- {g:10,f:'work',t:'Dock quantity',task:'Select the Qty cell of the "Dock" row.',hint:'td with Dock, then following-sibling::td[1].',ans:'//tr[td[normalize-space()="Dock"]]/td[2]'},
- {g:10,f:'work',t:'All grid body rows',task:'Select all body rows of the grid that has a pl_prop attribute.',hint:'//table[@pl_prop]/tbody/tr',ans:'//table[@pl_prop]/tbody/tr'},
- {g:10,f:'work',t:'Rows with qty above 1',task:'Select grid body rows where Qty is greater than 1.',hint:'//tbody/tr[td[2]>1]',ans:'//tbody/tr[td[2]>1]'},
+ {g:10,f:'main',t:'Gadget iframe, flexibly',task:'Select the work-area iframe without hard-coding its number. Its id starts with "PegaGadget".',hint:'starts-with(@id,"PegaGadget"). The number (0, 1, 2…) can change between sessions.',ans:'//iframe[starts-with(@id,"PegaGadget")]'},
+ {g:10,f:'main',t:'Create button by title',task:'Select the Create button using its title attribute.',hint:'//button[@title="..."]',ans:'//button[@title="Create new work"]'},
+ {g:10,f:'main',t:'Worklist menu link',task:'Select the link (a) of the "Worklist" menu item. The text is in a nested span.',hint:'//li[.//span[...]]//a',ans:'//li[.//span[normalize-space()="Worklist"]]//a'},
+ {g:10,f:'main',t:'Active tab label',task:'Select the label of the currently active tab.',hint:'Class contains both "tab" and "active", then the span.tab-label inside.',ans:'//div[contains(@class,"tab") and contains(@class,"active")]//span[@class="tab-label"]'},
+ {g:10,f:'main',t:'Everything with a Test ID',task:'Select every element that carries a data-test-id attribute.',hint:'//*[@data-test-id] (5 on this page).',ans:'//*[@data-test-id]'},
+ {g:11,f:'work',t:'First name by label',task:'Select the First name input using its label text. The id is dynamic, so do not use it.',hint:'label that has a span with the text, then following-sibling::input[1].',ans:'//label[.//span[normalize-space()="First name"]]/following-sibling::input[1]'},
+ {g:11,f:'work',t:'By property name',task:'Select the Last name input using part of its name attribute: the property pLastName.',hint:'contains(@name,"pLastName")',ans:'//input[contains(@name,"pLastName")]'},
+ {g:11,f:'work',t:'By control type',task:'Select the dropdown using its data-ctl attribute.',hint:'//select[@data-ctl="Dropdown"]',ans:'//select[@data-ctl="Dropdown"]'},
+ {g:11,f:'work',t:'Submit by Test ID',task:'Select the Submit button using its data-test-id "202403150915300000301".',hint:'//button[@data-test-id="..."]. This is the anchor Pega recommends.',ans:'//button[@data-test-id="202403150915300000301"]'},
+ {g:11,f:'work',t:'Required fields',task:'Select the inputs of fields that show a required indicator (the red asterisk).',hint:'field-item that contains span.required-indicator, then //input.',ans:'//div[@class="field-item"][.//span[@class="required-indicator"]]//input'},
+ {g:11,f:'work',t:'Inline error text',task:'Select the error text span inside the inline error box.',hint:'//div[contains(@class,"iconError")]//span',ans:'//div[contains(@class,"iconError")]//span'},
+ {g:11,f:'work',t:'Case status',task:'Select the status badge that comes right after the case title (h1 containing SR-1001).',hint:'h1 → following-sibling::span[1]',ans:'//h1[contains(.,"SR-1001")]/following-sibling::span[1]'},
+ {g:11,f:'work',t:'Case action buttons',task:'Select all case buttons that have the class "pzbutton".',hint:'contains(@class,"pzbutton") (3 matches).',ans:'//button[contains(@class,"pzbutton")]'},
+ {g:12,f:'work',t:'Delete for Monitor',task:'Select the Delete button in the grid row for "Monitor".',hint:'Row with a matching td, then the button with title "Delete this row".',ans:'//table[contains(@class,"gridTable")]//tr[td[normalize-space()="Monitor"]]//button[@title="Delete this row"]'},
+ {g:12,f:'work',t:'Dock quantity',task:'Select the Qty cell of the "Dock" row.',hint:'td with Dock, then following-sibling::td[1].',ans:'//tr[td[normalize-space()="Dock"]]/td[2]'},
+ {g:12,f:'work',t:'All grid body rows',task:'Select all body rows of the grid that has a pl_prop attribute.',hint:'//table[@pl_prop]/tbody/tr',ans:'//table[@pl_prop]/tbody/tr'},
+ {g:12,f:'work',t:'Rows with qty above 1',task:'Select grid body rows where Qty is greater than 1.',hint:'//tbody/tr[td[2]>1]',ans:'//tbody/tr[td[2]>1]'},
 
  // ---- Desktop (Appium) ----
- {g:11,t:'The main window',task:'Select only the top-level application window (not the Confirm dialog inside it).',hint:'A single / from the document root.',ans:'/Window'},
- {g:11,t:'By AutomationId',task:'Select the text box with AutomationId "txtFirst".',hint:'//Edit[@AutomationId="..."]. In Appium this is the accessibility id strategy, the fastest.',ans:'//Edit[@AutomationId="txtFirst"]'},
- {g:11,t:'Name is not unique',task:'Select ONLY the First name text box (Edit), not the label (Text) that has the same Name.',hint:'Add the control type: //Edit[@Name="..."]. //*[@Name="First name"] returns 2.',ans:'//Edit[@Name="First name"]'},
- {g:11,t:'All text boxes',task:'Select every text box on the screen.',hint:'The tag is the control type: Edit.',ans:'//Edit'},
- {g:11,t:'Menu item Help',task:'Select the Help menu item inside the menu bar.',hint:'//MenuBar//MenuItem[@Name="..."]',ans:'//MenuBar//MenuItem[@Name="Help"]'},
- {g:11,t:'Name contains',task:'Select every element whose Name contains "Claim" (window, tab, grid, header).',hint:'//*[contains(@Name,"Claim")] (4 matches).',ans:'//*[contains(@Name,"Claim")]'},
- {g:12,t:'Disabled controls',task:'Select every element that is disabled.',hint:'IsEnabled is the string "False".',ans:'//*[@IsEnabled="False"]'},
- {g:12,t:'Selected tab',task:'Select the tab that is currently selected.',hint:'//TabItem[@IsSelected="True"]',ans:'//TabItem[@IsSelected="True"]'},
- {g:12,t:'Selected state',task:'Select the selected item inside the State combo box (AutomationId cmbState).',hint:'ComboBox by AutomationId, then /ListItem[@IsSelected="True"].',ans:'//ComboBox[@AutomationId="cmbState"]/ListItem[@IsSelected="True"]'},
- {g:12,t:'Checked checkboxes',task:'Select the checkboxes that are checked (ToggleState 1).',hint:'//CheckBox[@ToggleState="1"]',ans:'//CheckBox[@ToggleState="1"]'},
- {g:12,t:'Buttons in the form',task:'Select the buttons inside the Customer pane (not the dialog).',hint:'//Pane//Button (2 matches).',ans:'//Pane//Button'},
- {g:13,t:'Dialog Yes button',task:'Select the Yes button of the Confirm dialog (AutomationId ConfirmDialog).',hint:'Scope to the dialog window first, then //Button[@Name="Yes"].',ans:'//Window[@AutomationId="ConfirmDialog"]//Button[@Name="Yes"]'},
- {g:13,t:'Second grid row',task:'Select the second data row of the claims grid.',hint:'DataGrid by AutomationId, then /DataItem[2]. Header is a different tag.',ans:'//DataGrid[@AutomationId="ClaimsGrid"]/DataItem[2]'},
- {g:13,t:'Status of C-1002',task:'Select the Status cell (3rd Text) in the row whose first cell is C-1002.',hint:'//DataItem[Text[@Name="..."]]/Text[3]',ans:'//DataItem[Text[@Name="C-1002"]]/Text[3]'},
- {g:13,t:'Open claim IDs',task:'Select the claim ID cell (1st Text) of rows whose Status is "Open".',hint:'//DataItem[Text[3][@Name="Open"]]/Text[1]',ans:'//DataItem[Text[3][@Name="Open"]]/Text[1]'},
- {g:13,t:'Amounts above 1000',task:'Select the claim ID cell of rows where the Amount (2nd Text, in its Name attribute) is above 1000.',hint:'Compare the attribute: Text[2]/@Name > 1000.',ans:'//DataItem[Text[2]/@Name>1000]/Text[1]'}
+ {g:13,t:'The main window',task:'Select only the top-level application window (not the Confirm dialog inside it).',hint:'A single / from the document root.',ans:'/Window'},
+ {g:13,t:'By AutomationId',task:'Select the text box with AutomationId "txtFirst".',hint:'//Edit[@AutomationId="..."]. In Appium this is the accessibility id strategy, the fastest.',ans:'//Edit[@AutomationId="txtFirst"]'},
+ {g:13,t:'Name is not unique',task:'Select ONLY the First name text box (Edit), not the label (Text) that has the same Name.',hint:'Add the control type: //Edit[@Name="..."]. //*[@Name="First name"] returns 2.',ans:'//Edit[@Name="First name"]'},
+ {g:13,t:'All text boxes',task:'Select every text box on the screen.',hint:'The tag is the control type: Edit.',ans:'//Edit'},
+ {g:13,t:'Menu item Help',task:'Select the Help menu item inside the menu bar.',hint:'//MenuBar//MenuItem[@Name="..."]',ans:'//MenuBar//MenuItem[@Name="Help"]'},
+ {g:13,t:'Name contains',task:'Select every element whose Name contains "Claim" (window, tab, grid, header).',hint:'//*[contains(@Name,"Claim")] (4 matches).',ans:'//*[contains(@Name,"Claim")]'},
+ {g:14,t:'Disabled controls',task:'Select every element that is disabled.',hint:'IsEnabled is the string "False".',ans:'//*[@IsEnabled="False"]'},
+ {g:14,t:'Selected tab',task:'Select the tab that is currently selected.',hint:'//TabItem[@IsSelected="True"]',ans:'//TabItem[@IsSelected="True"]'},
+ {g:14,t:'Selected state',task:'Select the selected item inside the State combo box (AutomationId cmbState).',hint:'ComboBox by AutomationId, then /ListItem[@IsSelected="True"].',ans:'//ComboBox[@AutomationId="cmbState"]/ListItem[@IsSelected="True"]'},
+ {g:14,t:'Checked checkboxes',task:'Select the checkboxes that are checked (ToggleState 1).',hint:'//CheckBox[@ToggleState="1"]',ans:'//CheckBox[@ToggleState="1"]'},
+ {g:14,t:'Buttons in the form',task:'Select the buttons inside the Customer pane (not the dialog).',hint:'//Pane//Button (2 matches).',ans:'//Pane//Button'},
+ {g:15,t:'Dialog Yes button',task:'Select the Yes button of the Confirm dialog (AutomationId ConfirmDialog).',hint:'Scope to the dialog window first, then //Button[@Name="Yes"].',ans:'//Window[@AutomationId="ConfirmDialog"]//Button[@Name="Yes"]'},
+ {g:15,t:'Second grid row',task:'Select the second data row of the claims grid.',hint:'DataGrid by AutomationId, then /DataItem[2]. Header is a different tag.',ans:'//DataGrid[@AutomationId="ClaimsGrid"]/DataItem[2]'},
+ {g:15,t:'Status of C-1002',task:'Select the Status cell (3rd Text) in the row whose first cell is C-1002.',hint:'//DataItem[Text[@Name="..."]]/Text[3]',ans:'//DataItem[Text[@Name="C-1002"]]/Text[3]'},
+ {g:15,t:'Open claim IDs',task:'Select the claim ID cell (1st Text) of rows whose Status is "Open".',hint:'//DataItem[Text[3][@Name="Open"]]/Text[1]',ans:'//DataItem[Text[3][@Name="Open"]]/Text[1]'},
+ {g:15,t:'Amounts above 1000',task:'Select the claim ID cell of rows where the Amount (2nd Text, in its Name attribute) is above 1000.',hint:'Compare the attribute: Text[2]/@Name > 1000.',ans:'//DataItem[Text[2]/@Name>1000]/Text[1]'},
+ // ---- JSON Part 1: JSONPath basics (user object) ----
+ {g:16,f:'main',t:'A top-level property',task:'Return the user\'s name.',hint:'$ is the whole document. Then .name',ans:'$.name'},
+ {g:16,f:'main',t:'Nested property',task:'Return the city inside address.',hint:'Chain with dots: $.address.city',ans:'$.address.city'},
+ {g:16,f:'main',t:'Bracket notation',task:'Return the zip using bracket notation with quotes: $[\'address\'][\'zip\'].',hint:'Brackets are needed when a key has a dash or space, like $[\'content-type\'].',ans:'$[\'address\'][\'zip\']'},
+ {g:16,f:'main',t:'First array item',task:'Return the first role.',hint:'Arrays start at 0: [0]',ans:'$.roles[0]'},
+ {g:16,f:'main',t:'Last array item',task:'Return the last role without knowing the length.',hint:'Use the slice [-1:], which means "from the last item to the end". It works in every JSONPath library. A plain [-1] is standard but some libraries, such as jsonpath-plus, return nothing for it.',ans:'$.roles[-1:]'},
+ {g:16,f:'main',t:'Every item',task:'Return every role.',hint:'[*] means all items.',ans:'$.roles[*]'},
+ {g:16,f:'main',t:'Deep search',task:'Return the latitude (lat) wherever it is in the document, without writing the full path.',hint:'.. searches all levels: $..lat',ans:'$..lat'},
+ {g:16,f:'main',t:'Null is a value',task:'Return the nickname. It is null, but a null still counts as a match (1 match, not 0).',hint:'$.nickname',ans:'$.nickname'},
+ {g:16,f:'main',t:'Nothing found',task:'Query a property that does not exist (for example phone). The result must be empty: no error, just no matches.',hint:'Any missing key, such as $.phone',ans:'$.phone'},
+ {g:16,f:'main',t:'All children',task:'Return every direct value inside address (city, zip and geo).',hint:'$.address.*',ans:'$.address.*'},
+ // ---- JSON Part 2: lists and filters ----
+ {g:17,f:'orders',t:'Every id',task:'Paginated list: return the id of every order.',hint:'$.items[*].id',ans:'$.items[*].id'},
+ {g:17,f:'orders',t:'First order id',task:'Return the id of the first order only.',hint:'$.items[0].id',ans:'$.items[0].id'},
+ {g:17,f:'orders',t:'Last order object',task:'Return the whole last order object.',hint:'Slice from the end: $.items[-1:]. Portable across libraries.',ans:'$.items[-1:]'},
+ {g:17,f:'orders',t:'A slice',task:'Return the ids of the first two orders using a slice.',hint:'[0:2] means index 0 and 1 (the end is exclusive).',ans:'$.items[0:2].id'},
+ {g:17,f:'orders',t:'Union of positions',task:'Return the ids of the first and third orders using one bracket with a comma.',hint:'$.items[0,2].id',ans:'$.items[0,2].id'},
+ {g:17,f:'orders',t:'Filter by number',task:'Return the ids of orders with amount above 1000.',hint:'[?(@.amount > 1000)] where @ is the current item.',ans:'$.items[?(@.amount > 1000)].id'},
+ {g:17,f:'orders',t:'Filter by text',task:'Return the whole order whose status is "shipped".',hint:'[?(@.status == \'shipped\')]',ans:'$.items[?(@.status == \'shipped\')]'},
+ {g:17,f:'orders',t:'Two conditions (or)',task:'Return the ids of orders that are shipped OR processing.',hint:'Join with ||',ans:'$.items[?(@.status == \'shipped\' || @.status == \'processing\')].id'},
+ {g:17,f:'orders',t:'Range (and)',task:'Return the ids of orders with amount from 450 to 1200 inclusive.',hint:'Join with &&: >= 450 && <= 1200',ans:'$.items[?(@.amount >= 450 && @.amount <= 1200)].id'},
+ {g:17,f:'orders',t:'Empty array check',task:'Return the id of the order that has NO tags.',hint:'@.tags.length == 0',ans:'$.items[?(@.tags.length == 0)].id'},
+ {g:17,f:'orders',t:'Array contains',task:'Return the ids of orders whose tags include "priority".',hint:'@.tags.includes(\'priority\')',ans:'$.items[?(@.tags.includes(\'priority\'))].id'},
+ {g:17,f:'orders',t:'Filter on a nested field',task:'Return the amount of every order that belongs to customer id 42.',hint:'@.customer.id == 42, then .amount',ans:'$.items[?(@.customer.id == 42)].amount'},
+ {g:17,f:'orders',t:'Pick a nested value',task:'Return the customer name of every order.',hint:'$.items[*].customer.name',ans:'$.items[*].customer.name'},
+ {g:17,f:'orders',t:'Deep search by key',task:'Return every amount in the document, at any depth.',hint:'$..amount',ans:'$..amount'},
+ {g:17,f:'orders',t:'Null link',task:'Return the prev link (null on page 1).',hint:'$.links.prev',ans:'$.links.prev'},
+ {g:17,f:'products',t:'Top-level array: first',task:'This response is an array at the top, so start with $[...]. Return the name of the first product.',hint:'$[0].name',ans:'$[0].name'},
+ {g:17,f:'products',t:'In stock only',task:'Return the names of products that are in stock.',hint:'[?(@.inStock == true)]',ans:'$[?(@.inStock == true)].name'},
+ {g:17,f:'products',t:'Cheap products',task:'Return the sku of products priced below 1000.',hint:'[?(@.price < 1000)].sku',ans:'$[?(@.price < 1000)].sku'},
+ {g:17,f:'products',t:'Many tags',task:'Return the name of products that have more than 2 tags.',hint:'@.tags.length > 2',ans:'$[?(@.tags.length > 2)].name'},
+ {g:17,f:'products',t:'Last two products',task:'Return the sku of the last two products with a slice from index 1.',hint:'$[1:].sku',ans:'$[1:].sku'},
+ // ---- JSON Part 3: other API formats ----
+ {g:18,f:'error',t:'Error status in the body',task:'Return the status number written inside the error body.',hint:'$.status',ans:'$.status'},
+ {g:18,f:'error',t:'Which fields failed',task:'Return the field name of every validation error.',hint:'$.errors[*].field',ans:'$.errors[*].field'},
+ {g:18,f:'error',t:'Only required errors',task:'Return the field of the error whose code is REQUIRED.',hint:'$.errors[?(@.code == \'REQUIRED\')].field',ans:'$.errors[?(@.code == \'REQUIRED\')].field'},
+ {g:18,f:'jsonapi',t:'JSON:API titles',task:'JSON:API puts fields under attributes. Return the title of every article.',hint:'$.data[*].attributes.title',ans:'$.data[*].attributes.title'},
+ {g:18,f:'jsonapi',t:'Popular articles',task:'Return the id of articles with more than 200 views.',hint:'@.attributes.views > 200',ans:'$.data[?(@.attributes.views > 200)].id'},
+ {g:18,f:'jsonapi',t:'Related author id',task:'Return the author id referenced by every article (under relationships).',hint:'$.data[*].relationships.author.data.id',ans:'$.data[*].relationships.author.data.id'},
+ {g:18,f:'jsonapi',t:'Included resource',task:'Return the name of the included person.',hint:'$.included[0].attributes.name',ans:'$.included[0].attributes.name'},
+ {g:18,f:'gql',t:'GraphQL node ids',task:'GraphQL wraps results in data. Return the id of every order node.',hint:'$.data.user.orders.edges[*].node.id',ans:'$.data.user.orders.edges[*].node.id'},
+ {g:18,f:'gql',t:'Deep totals',task:'Return every total in the response with a deep search.',hint:'$..total',ans:'$..total'},
+ {g:18,f:'gql',t:'Big orders',task:'Return the id of nodes whose total is above 1000. The filter is on the edge, so go through node.',hint:'edges[?(@.node.total > 1000)].node.id',ans:'$.data.user.orders.edges[?(@.node.total > 1000)].node.id'},
+ {g:18,f:'gql',t:'Is there another page?',task:'Return the hasNextPage flag.',hint:'$..hasNextPage',ans:'$..hasNextPage'},
+ // ---- JSON Part 4: status, headers and simple values ----
+ {g:19,f:'main',t:'Status is 200',task:'Assert that the response status is exactly 200.',hint:'expect(response.status()).toBe(200). Note the () : status is a method.',ans:'expect(response.status()).toBe(200)',m:[['status 404',c=>{c.status=404}],['status 201 (still success, but not 200)',c=>{c.status=201}],['status 500',c=>{c.status=500}]]},
+ {g:19,f:'main',t:'Response is OK',task:'Assert that the request succeeded (any 2xx), using the ok helper.',hint:'expect(response.ok()).toBeTruthy() or expect(response).toBeOK()',ans:'expect(response.ok()).toBeTruthy()',m:[['status 404',c=>{c.status=404}],['status 500',c=>{c.status=500}],['status 302',c=>{c.status=302}]]},
+ {g:19,f:'main',t:'Content-Type is JSON',task:'Assert that the content-type header contains application/json. Header names are lowercase in Playwright.',hint:'expect(response.headers()[\'content-type\']).toContain(\'application/json\')',ans:'expect(response.headers()[\'content-type\']).toContain(\'application/json\')',m:[['content-type is text/html',c=>{c.headers['content-type']='text/html'}],['content-type header missing',c=>{delete c.headers['content-type']}]]},
+ {g:19,f:'orders',t:'Custom header value',task:'Assert the x-total-count header equals "7". Header values are strings.',hint:'toBe(\'7\') with quotes, not the number 7.',ans:'expect(response.headers()[\'x-total-count\']).toBe(\'7\')',m:[['x-total-count is 8',c=>{c.headers['x-total-count']='8'}],['header missing',c=>{delete c.headers['x-total-count']}]]},
+ {g:19,f:'main',t:'Read the body yourself',task:'Call await response.json() into a variable called data, then assert data.id is 42.',hint:'const data = await response.json(); expect(data.id).toBe(42);  (body is also provided for convenience)',ans:'const data = await response.json(); expect(data.id).toBe(42);',m:[['id is 41',c=>{c.body.id=41}],['id is the string "42"',c=>{c.body.id='42'}]]},
+ {g:19,f:'main',t:'Exact string',task:'Assert the name is exactly "Asha Kumar".',hint:'toBe compares strings exactly, including case and spaces.',ans:'expect(body.name).toBe(\'Asha Kumar\')',m:[['name in lowercase',c=>{c.body.name='asha kumar'}],['trailing space',c=>{c.body.name='Asha Kumar '}]]},
+ {g:19,f:'main',t:'Real boolean',task:'Assert active is the boolean true, so the string "true" must fail.',hint:'toBe(true) is strict. toBeTruthy() would accept "true" and 1.',ans:'expect(body.active).toBe(true)',m:[['active is false',c=>{c.body.active=false}],['active is the string "true"',c=>{c.body.active='true'}],['active is 1',c=>{c.body.active=1}]]},
+ {g:19,f:'main',t:'Null, not just empty',task:'Assert nickname is null. A missing value or empty string must fail.',hint:'toBeNull(). toBeFalsy() is too weak here.',ans:'expect(body.nickname).toBeNull()',m:[['nickname is missing',c=>{delete c.body.nickname}],['nickname is an empty string',c=>{c.body.nickname=''}],['nickname is "Ash"',c=>{c.body.nickname='Ash'}]]},
+ {g:19,f:'main',t:'Number range',task:'Assert age is a number that is at least 18.',hint:'toBeGreaterThanOrEqual(18). It also rejects a string like "29".',ans:'expect(body.age).toBeGreaterThanOrEqual(18)',m:[['age is 17',c=>{c.body.age=17}],['age is 0',c=>{c.body.age=0}],['age is the string "29"',c=>{c.body.age='29'}]]},
+ {g:19,f:'main',t:'Decimal money',task:'Assert balance is 1250.75 using a matcher that is safe for decimals.',hint:'toBeCloseTo(1250.75, 2) compares up to 2 decimal places.',ans:'expect(body.balance).toBeCloseTo(1250.75, 2)',m:[['balance 1250.70',c=>{c.body.balance=1250.70}],['balance 1251',c=>{c.body.balance=1251}],['balance 0',c=>{c.body.balance=0}]]},
+ {g:19,f:'main',t:'Email format',task:'Assert email looks like a real address: something@something.letters, no spaces. Use a regular expression.',hint:'toMatch(/^[^@\\s]+@[^@\\s]+\\.[a-z]+$/)',ans:'expect(body.email).toMatch(/^[^@\\s]+@[^@\\s]+\\.[a-z]+$/)',m:[['email asha.example.com (no @)',c=>{c.body.email='asha.example.com'}],['email "asha@" (no domain)',c=>{c.body.email='asha@'}],['email with a leading space',c=>{c.body.email=' asha@example.com'}]]},
+ {g:19,f:'main',t:'ISO date',task:'Assert createdAt is an ISO UTC timestamp like 2024-03-15T09:15:30Z.',hint:'toMatch(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/)',ans:'expect(body.createdAt).toMatch(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/)',m:[['date 15/03/2024',c=>{c.body.createdAt='15/03/2024'}],['date only 2024-03-15',c=>{c.body.createdAt='2024-03-15'}],['space instead of T',c=>{c.body.createdAt='2024-03-15 09:15:30Z'}]]},
+ // ---- JSON Part 5: objects and arrays ----
+ {g:20,f:'main',t:'Nested property path',task:'Assert address.city is "Chennai" in one assertion, using a dotted path.',hint:'expect(body).toHaveProperty(\'address.city\', \'Chennai\')',ans:'expect(body).toHaveProperty(\'address.city\', \'Chennai\')',m:[['city is Madras',c=>{c.body.address.city='Madras'}],['address missing',c=>{delete c.body.address}],['city missing',c=>{delete c.body.address.city}]]},
+ {g:20,f:'main',t:'Array contains a value',task:'Assert the roles array contains "admin" (order and other roles do not matter).',hint:'toContain(\'admin\')',ans:'expect(body.roles).toContain(\'admin\')',m:[['roles only has editor',c=>{c.body.roles=['editor']}],['roles is empty',c=>{c.body.roles=[]}]]},
+ {g:20,f:'main',t:'Exact array',task:'Assert roles is exactly admin then editor, in that order.',hint:'toEqual([\'admin\',\'editor\']) compares whole arrays, order matters.',ans:'expect(body.roles).toEqual([\'admin\',\'editor\'])',m:[['roles in other order',c=>{c.body.roles=['editor','admin']}],['an extra role',c=>{c.body.roles=['admin','editor','owner']}],['a role missing',c=>{c.body.roles=['admin']}]]},
+ {g:20,f:'main',t:'Partial object match',task:'Assert the user matches id 42, active true and address.city Chennai, ignoring every other field.',hint:'toMatchObject({...}) checks only the keys you list, also inside nested objects.',ans:'expect(body).toMatchObject({id:42, active:true, address:{city:\'Chennai\'}})',m:[['id is 41',c=>{c.body.id=41}],['active is false',c=>{c.body.active=false}],['city is Delhi',c=>{c.body.address.city='Delhi'}]]},
+ {g:20,f:'main',t:'Types, not values',task:'Assert id is any Number and email contains "@", without checking exact values, using asymmetric matchers inside toEqual(expect.objectContaining(...)).',hint:'expect(body).toEqual(expect.objectContaining({id: expect.any(Number), email: expect.stringContaining(\'@\')}))',ans:'expect(body).toEqual(expect.objectContaining({id: expect.any(Number), email: expect.stringContaining(\'@\')}))',m:[['id is a string',c=>{c.body.id='42'}],['email without @',c=>{c.body.email='nope'}],['email missing',c=>{delete c.body.email}]]},
+ {g:20,f:'main',t:'Strict object equality',task:'Assert geo equals exactly {lat: 13.08, lng: 80.27}, with no extra keys.',hint:'toStrictEqual(...) or toEqual(...). An extra key must fail.',ans:'expect(body.address.geo).toStrictEqual({lat:13.08, lng:80.27})',m:[['extra key alt',c=>{c.body.address.geo.alt=6}],['lat is a string',c=>{c.body.address.geo.lat='13.08'}],['lng missing',c=>{delete c.body.address.geo.lng}]]},
+ {g:20,f:'orders',t:'List length',task:'Assert the items array has exactly 3 elements.',hint:'toHaveLength(3). It also fails when items is not an array.',ans:'expect(body.items).toHaveLength(3)',m:[['only 2 items',c=>{c.body.items.pop()}],['4 items',c=>{c.body.items.push({id:'O-504'})}],['items is null',c=>{c.body.items=null}]]},
+ {g:20,f:'orders',t:'Every item is valid',task:'Loop over body.items: every item must have an id and an amount above 0.',hint:'for (const item of body.items) { expect(item).toHaveProperty(\'id\'); expect(item.amount).toBeGreaterThan(0); }',ans:'for (const item of body.items) { expect(item).toHaveProperty(\'id\'); expect(item.amount).toBeGreaterThan(0); }',m:[['2nd item has no id',c=>{delete c.body.items[1].id}],['an amount is 0',c=>{c.body.items[0].amount=0}],['an amount is negative',c=>{c.body.items[2].amount=-5}]]},
+ {g:20,f:'orders',t:'Sum of amounts',task:'Assert the amounts of all items add up to 4550. Use reduce.',hint:'expect(body.items.reduce((s, i) => s + i.amount, 0)).toBe(4550)',ans:'expect(body.items.reduce((s, i) => s + i.amount, 0)).toBe(4550)',m:[['one item removed',c=>{c.body.items.pop()}],['an amount changed',c=>{c.body.items[0].amount=1}]]},
+ {g:20,f:'orders',t:'Count by status',task:'Assert exactly one order has status "shipped" (filter, then check the length).',hint:'expect(body.items.filter(i => i.status === \'shipped\')).toHaveLength(1)',ans:'expect(body.items.filter(i => i.status === \'shipped\')).toHaveLength(1)',m:[['two shipped orders',c=>{c.body.items[1].status='shipped'}],['no shipped orders',c=>{c.body.items[0].status='cancelled'}]]},
+ {g:20,f:'orders',t:'List of ids',task:'Assert the ids, in order, are O-501, O-502, O-503. Use map.',hint:'expect(body.items.map(i => i.id)).toEqual([...])',ans:'expect(body.items.map(i => i.id)).toEqual([\'O-501\',\'O-502\',\'O-503\'])',m:[['ids in another order',c=>{c.body.items.reverse()}],['an id is missing',c=>{c.body.items.shift()}],['an id changed',c=>{c.body.items[1].id='O-999'}]]},
+ {g:20,f:'orders',t:'One item among many',task:'Assert the list contains an order with id O-502 and status "delivered" (other fields do not matter).',hint:'toContainEqual(expect.objectContaining({...}))',ans:'expect(body.items).toContainEqual(expect.objectContaining({id:\'O-502\', status:\'delivered\'}))',m:[['O-502 is cancelled',c=>{c.body.items[1].status='cancelled'}],['O-502 not in the list',c=>{c.body.items.splice(1,1)}]]},
+ {g:20,f:'orders',t:'Pagination links',task:'Page 1 must have no previous link (null) and a next link that contains "page=2". Use two assertions.',hint:'expect(body.links.prev).toBeNull(); expect(body.links.next).toContain(\'page=2\');',ans:'expect(body.links.prev).toBeNull(); expect(body.links.next).toContain(\'page=2\');',m:[['prev link is present',c=>{c.body.links.prev='/orders?page=0'}],['next link is null',c=>{c.body.links.next=null}],['next points to page 3',c=>{c.body.links.next='/orders?page=3'}]]},
+ {g:20,f:'products',t:'Top-level array length',task:'Assert the body is an array with 3 products.',hint:'expect(body).toHaveLength(3). An object {} has no length, so it fails.',ans:'expect(body).toHaveLength(3)',m:[['body is an object',c=>{c.body={items:[]}}],['only 2 products',c=>{c.body.pop()}]]},
+ {g:20,f:'products',t:'Types of every field',task:'Check every product: price is a number and name is a string. Use forEach.',hint:'body.forEach(p => { expect(typeof p.price).toBe(\'number\'); expect(typeof p.name).toBe(\'string\'); })',ans:'body.forEach(p => { expect(typeof p.price).toBe(\'number\'); expect(typeof p.name).toBe(\'string\'); })',m:[['a price is a string',c=>{c.body[1].price='450'}],['a price is missing',c=>{delete c.body[0].price}],['a name is a number',c=>{c.body[2].name=7}]]},
+ {g:20,f:'products',t:'Find one product',task:'Find the product with sku "C3" and assert it matches name "Enterprise Plan" and inStock true.',hint:'expect(body.find(p => p.sku === \'C3\')).toMatchObject({...})',ans:'expect(body.find(p => p.sku === \'C3\')).toMatchObject({name:\'Enterprise Plan\', inStock:true})',m:[['C3 is out of stock',c=>{c.body[2].inStock=false}],['C3 not in the list',c=>{c.body.pop()}],['C3 renamed',c=>{c.body[2].name='Basic'}]]},
+ {g:20,f:'products',t:'Every product has a tag',task:'Assert that every product has the tag "plan". Use every and includes.',hint:'expect(body.every(p => p.tags.includes(\'plan\'))).toBe(true)',ans:'expect(body.every(p => p.tags.includes(\'plan\'))).toBe(true)',m:[['one product lost the plan tag',c=>{c.body[1].tags=[]}],['tags renamed on one product',c=>{c.body[2].tags=['org']}]]},
+ {g:20,f:'products',t:'Soft assertions',task:'Assert the three prices are 1200, 450 and 2900 with expect.soft, so ALL failures are reported at once, not just the first.',hint:'expect.soft(body[0].price).toBe(1200); then the same for [1] and [2].',ans:'expect.soft(body[0].price).toBe(1200); expect.soft(body[1].price).toBe(450); expect.soft(body[2].price).toBe(2900);',m:[['first price changed',c=>{c.body[0].price=1}],['second price changed',c=>{c.body[1].price=1}],['third price changed',c=>{c.body[2].price=1}]]},
+ // ---- JSON Part 6: errors and other formats ----
+ {g:21,f:'error',t:'Expected 401',task:'This login failed. Assert the status is 401 and that the response is NOT ok.',hint:'expect(response.status()).toBe(401); expect(response.ok()).toBeFalsy();',ans:'expect(response.status()).toBe(401); expect(response.ok()).toBeFalsy();',m:[['status 403',c=>{c.status=403}],['status 200',c=>{c.status=200}],['status 500',c=>{c.status=500}]]},
+ {g:21,f:'error',t:'Problem details body',task:'Assert the body matches status 401 and title "Invalid credentials".',hint:'toMatchObject({status: 401, title: \'...\'})',ans:'expect(body).toMatchObject({status:401, title:\'Invalid credentials\'})',m:[['body status 403',c=>{c.body.status=403}],['title changed',c=>{c.body.title='Server error'}]]},
+ {g:21,f:'error',t:'Error content type',task:'Assert the content-type header contains "problem+json".',hint:'toContain(\'problem+json\')',ans:'expect(response.headers()[\'content-type\']).toContain(\'problem+json\')',m:[['content-type is application/json',c=>{c.headers['content-type']='application/json'}],['header missing',c=>{delete c.headers['content-type']}]]},
+ {g:21,f:'error',t:'Validation error present',task:'Assert the errors list contains exactly {field: "otp", code: "REQUIRED"}.',hint:'toContainEqual({field:\'otp\', code:\'REQUIRED\'})',ans:'expect(body.errors).toContainEqual({field:\'otp\', code:\'REQUIRED\'})',m:[['otp code is INVALID',c=>{c.body.errors[1].code='INVALID'}],['otp error removed',c=>{c.body.errors.pop()}]]},
+ {g:21,f:'error',t:'Trace id format',task:'Assert traceId is exactly 6 hex characters (0-9, a-f).',hint:'toMatch(/^[0-9a-f]{6}$/)',ans:'expect(body.traceId).toMatch(/^[0-9a-f]{6}$/)',m:[['traceId empty',c=>{c.body.traceId=''}],['traceId has non-hex letters',c=>{c.body.traceId='ZZZZZZ'}],['traceId missing',c=>{delete c.body.traceId}]]},
+ {g:21,f:'error',t:'Must NOT contain',task:'Security check: assert the text "hunter2" (the typed password) appears nowhere in the response body.',hint:'expect(JSON.stringify(body)).not.toContain(\'hunter2\')',ans:'expect(JSON.stringify(body)).not.toContain(\'hunter2\')',m:[['detail leaks the password',c=>{c.body.detail='Wrong password: hunter2'}],['a field leaks the password',c=>{c.body.errors[0].value='hunter2'}]]},
+ {g:21,f:'jsonapi',t:'JSON:API list',task:'Assert there are 2 articles and every one has type "articles".',hint:'expect(body.data).toHaveLength(2); then loop with forEach and check d.type.',ans:'expect(body.data).toHaveLength(2); body.data.forEach(d => expect(d.type).toBe(\'articles\'));',m:[['only one article',c=>{c.body.data.pop()}],['one has type people',c=>{c.body.data[1].type='people'}],['three articles',c=>{c.body.data.push(c.body.data[0])}]]},
+ {g:21,f:'jsonapi',t:'Views threshold',task:'Assert the second article has more than 300 views.',hint:'expect(body.data[1].attributes.views).toBeGreaterThan(300)',ans:'expect(body.data[1].attributes.views).toBeGreaterThan(300)',m:[['views is exactly 300',c=>{c.body.data[1].attributes.views=300}],['views is 12',c=>{c.body.data[1].attributes.views=12}]]},
+ {g:21,f:'jsonapi',t:'Follow a relationship',task:'Take the author id of the first article, find that person in included, and assert their name is "Asha".',hint:'const id = body.data[0].relationships.author.data.id; const p = body.included.find(i => i.type === \'people\' && i.id === id); expect(p.attributes.name).toBe(\'Asha\');',ans:'const id = body.data[0].relationships.author.data.id; const p = body.included.find(i => i.type === \'people\' && i.id === id); expect(p.attributes.name).toBe(\'Asha\');',m:[['author id points to nobody',c=>{c.body.data[0].relationships.author.data.id='10'}],['included is empty',c=>{c.body.included=[]}],['included name changed',c=>{c.body.included[0].attributes.name='Bob'}]]},
+ {g:21,f:'jsonapi',t:'Meta matches data',task:'Assert meta.count equals the number of items in data (compare two values from the response).',hint:'expect(body.meta.count).toBe(body.data.length)',ans:'expect(body.meta.count).toBe(body.data.length)',m:[['meta.count is 3',c=>{c.body.meta.count=3}],['one article removed',c=>{c.body.data.pop()}]]},
+ {g:21,f:'gql',t:'No GraphQL errors',task:'GraphQL often returns 200 even on errors. Assert there is no errors key and that data.user.id is "42".',hint:'expect(body.errors).toBeUndefined(); expect(body.data.user.id).toBe(\'42\');',ans:'expect(body.errors).toBeUndefined(); expect(body.data.user.id).toBe(\'42\');',m:[['an errors array appears',c=>{c.body.errors=[{message:'Not found'}]}],['user is null',c=>{c.body.data.user=null}],['id is the number 42',c=>{c.body.data.user.id=42}]]},
+ {g:21,f:'gql',t:'Edges count',task:'Assert there are exactly 2 order edges.',hint:'expect(body.data.user.orders.edges).toHaveLength(2)',ans:'expect(body.data.user.orders.edges).toHaveLength(2)',m:[['1 edge',c=>{c.body.data.user.orders.edges.pop()}],['3 edges',c=>{c.body.data.user.orders.edges.push({node:{id:'O-9',total:1}})}]]},
+ {g:21,f:'gql',t:'Pagination info',task:'Assert pageInfo equals {hasNextPage: true, endCursor: any String}. Use expect.any(String) for the cursor.',hint:'toEqual({hasNextPage:true, endCursor: expect.any(String)})',ans:'expect(body.data.user.orders.pageInfo).toEqual({hasNextPage:true, endCursor: expect.any(String)})',m:[['endCursor is null',c=>{c.body.data.user.orders.pageInfo.endCursor=null}],['hasNextPage false',c=>{c.body.data.user.orders.pageInfo.hasNextPage=false}],['extra key appears',c=>{c.body.data.user.orders.pageInfo.total=9}]]},
+ {g:21,f:'gql',t:'Totals in order',task:'Assert the order totals, in order, are 1200 then 450. Use map on the edges.',hint:'expect(body.data.user.orders.edges.map(e => e.node.total)).toEqual([1200, 450])',ans:'expect(body.data.user.orders.edges.map(e => e.node.total)).toEqual([1200, 450])',m:[['totals reversed',c=>{c.body.data.user.orders.edges.reverse()}],['a total changed',c=>{c.body.data.user.orders.edges[1].node.total=5}]]},
+ // ---- Teresa Part 1: click, type and keys ----
+ {g:22,t:'Click on (NLP 45)',card:{n:45,s:'Click on #{element}',el:'weiterButton',l:'button[data-store="weiter"]',d:''},task:'Write the Playwright line that performs this Teresa step.',hint:'Teresa element = page.locator(locator). The action is click().',ans:`await page.locator('button[data-store="weiter"]').click();`},
+ {g:22,t:'Enter in field (NLP 28)',card:{n:28,s:'Enter ${test-data} in the #{element} field',el:'firstNameInput',l:'#vorname',d:'Max'},task:'Translate the step. Teresa "Enter" replaces whatever is in the field.',hint:'fill(value) clears the field first, then types the value.',ans:`await page.locator('#vorname').fill('Max');`},
+ {g:22,t:'Type slowly (autocomplete)',card:{n:'',s:'Type text ${test-data} into #{element} field',el:'epsBankNameInput',l:'input#bankname',d:'Erste'},task:'This field shows suggestions while you type, so the text must be typed key by key, not pasted in one go.',hint:'pressSequentially(text) sends one key at a time (older code uses type()).',ans:`await page.locator('input#bankname').pressSequentially('Erste');`,alts:[`await page.locator('input#bankname').type('Erste');`]},
+ {g:22,t:'Click with text (NLP 19)',card:{n:19,s:'Click on #{element} with text ${test-data}',el:'epsBankSuggestion',l:'ul.ui-autocomplete li.ui-menu-item',d:'Erste Bank der oesterr. Sparkassen AG (GIBAATWWXXX)'},task:'The locator matches many suggestions. Click only the one containing the text.',hint:'locator(...).filter({ hasText: "..." }).click()',ans:`await page.locator('ul.ui-autocomplete li.ui-menu-item').filter({ hasText: 'Erste Bank der oesterr. Sparkassen AG (GIBAATWWXXX)' }).click();`,alts:[`await page.locator('ul.ui-autocomplete li.ui-menu-item', { hasText: 'Erste Bank der oesterr. Sparkassen AG (GIBAATWWXXX)' }).click();`]},
+ {g:22,t:'Right click',card:{n:'',s:'Right click on the element #{element}',el:'orderRow',l:'#row-501',d:''},task:'Translate the step.',hint:'click() takes an options object with a button.',ans:`await page.locator('#row-501').click({ button: 'right' });`},
+ {g:22,t:'Double click',card:{n:'',s:'Double click on #{element}',el:'fileItem',l:'.file-item',d:''},task:'Translate the step.',hint:'dblclick()',ans:`await page.locator('.file-item').dblclick();`},
+ {g:22,t:'Mouse over',card:{n:'',s:'Mouse over #{element}',el:'menuProducts',l:'#menu-products',d:''},task:'Translate the step (it opens a hover menu).',hint:'hover()',ans:`await page.locator('#menu-products').hover();`},
+ {g:22,t:'Press Tab key (NLP 32)',card:{n:32,s:'Press Tab Key',el:'',l:'',d:''},task:'No element here: the key goes to whatever has focus. Use the keyboard object of page.',hint:'page.keyboard.press("Tab")',ans:`await page.keyboard.press('Tab');`},
+ {g:22,t:'Press keys (keyboard)',card:{n:'',s:'Press ${test-data} keys(keyboard)',el:'',l:'',d:'Control+A'},task:'Translate the step. Key combinations are joined with +.',hint:'page.keyboard.press("Control+A")',ans:`await page.keyboard.press('Control+A');`},
+ {g:22,t:'Click a table cell',card:{n:'',s:'Click on cell element ${test-data3} in table #{element} where row number is ${test-data1} and column number is ${test-data2}',el:'ordersTable',l:'#orders-table',d:'row 3, column 2 (body rows, counted from 1)'},task:'Click row 3, column 2 of the table body. Teresa counts from 1, but Playwright .nth() counts from 0.',hint:'page.locator("#orders-table tbody tr").nth(2).locator("td").nth(1).click()',ans:`await page.locator('#orders-table tbody tr').nth(2).locator('td').nth(1).click();`},
+ // ---- Teresa Part 2: waits and navigation ----
+ {g:23,t:'Open the URL',card:{n:'',s:'Open the URL ${test-data}  (wording may differ in your Teresa)',el:'',l:'',d:'https://shop.example.com/store'},task:'Translate the step.',hint:'page.goto(url)',ans:`await page.goto('https://shop.example.com/store');`},
+ {g:23,t:'Wait until visible (NLP 4)',card:{n:4,s:'Wait until the #{element} is visible',el:'firstNameInput',l:'#vorname',d:''},task:'Translate the step. Either an explicit wait or a web-first assertion is accepted.',hint:'locator.waitFor({ state: "visible" }) or expect(locator).toBeVisible()',ans:`await page.locator('#vorname').waitFor({ state: 'visible' });`,alts:[`await page.locator('#vorname').waitFor();`,`await expect(page.locator('#vorname')).toBeVisible();`]},
+ {g:23,t:'Wait until not visible (NLP 59)',card:{n:59,s:'Wait until the #{element} is not visible',el:'incomeSourcePanel',l:'.mat-mdc-select-panel',d:''},task:'Wait for the dropdown panel to close.',hint:'waitFor({ state: "hidden" }) or expect(...).toBeHidden()',ans:`await page.locator('.mat-mdc-select-panel').waitFor({ state: 'hidden' });`,alts:[`await expect(page.locator('.mat-mdc-select-panel')).toBeHidden();`]},
+ {g:23,t:'Wait up to N seconds',card:{n:'',s:'Wait for the element #{element} to be visible for up to ${test-data} sec',el:'resultTable',l:'#results',d:'20'},task:'Wait for up to 20 seconds. Playwright timeouts are in milliseconds.',hint:'waitFor({ state: "visible", timeout: 20000 })',ans:`await page.locator('#results').waitFor({ state: 'visible', timeout: 20000 });`,alts:[`await expect(page.locator('#results')).toBeVisible({ timeout: 20000 });`]},
+ {g:23,t:'Wait for URL containing (NLP 29)',card:{n:29,s:'Wait until the current page has url containing ${test-data}',el:'',l:'',d:'/store/customerdata'},task:'Wait until the address contains the text. A regular expression gives "contains" behaviour.',hint:'page.waitForURL(/store\\/customerdata/)',ans:`await page.waitForURL(/store\\/customerdata/);`,alts:[`await page.waitForURL('**/store/customerdata**');`,`await expect(page).toHaveURL(/store\\/customerdata/);`]},
+ {g:23,t:'Wait for title containing (NLP 61)',card:{n:61,s:'Wait until the current page has title containing ${test-data}',el:'',l:'',d:'CARDTAN'},task:'Translate the step.',hint:'expect(page).toHaveTitle(/CARDTAN/)',ans:`await expect(page).toHaveTitle(/CARDTAN/);`},
+ {g:23,t:'Wait N seconds (NLP 68)',card:{n:68,s:'Wait for ${test-data} seconds',el:'',l:'',d:'3'},task:'A fixed pause. It works, but it is the last resort: a wait for a condition is faster and less flaky.',hint:'page.waitForTimeout(milliseconds)',ans:`await page.waitForTimeout(3000);`},
+ {g:23,t:'Browser back',card:{n:'',s:'Click on the Back button in the browser',el:'',l:'',d:''},task:'Translate the step.',hint:'page.goBack()',ans:`await page.goBack();`},
+ // ---- Teresa Part 3: select, check, upload ----
+ {g:24,t:'Select by text (NLP 51)',card:{n:51,s:'Select option by text ${test-data} in the list #{element}',el:'birthMonth',l:'select[formcontrolname="month"]',d:'Januar'},task:'Choose the option whose visible text is Januar.',hint:'selectOption({ label: "..." })',ans:`await page.locator('select[formcontrolname="month"]').selectOption({ label: 'Januar' });`},
+ {g:24,t:'Select by value (NLP 58)',card:{n:58,s:'Select option by value ${test-data} in the list #{element}',el:'regularOutPaymentDropdown',l:'#regularOutPayment',d:'keine'},task:'Choose the option whose value attribute is "keine".',hint:'selectOption("keine") picks by value by default.',ans:`await page.locator('#regularOutPayment').selectOption('keine');`,alts:[`await page.locator('#regularOutPayment').selectOption({ value: 'keine' });`]},
+ {g:24,t:'Check the checkbox (NLP 16)',card:{n:16,s:'Check the checkbox #{element}',el:'newsletterCheckbox',l:'#newsletter',d:''},task:'Translate the step. The checkbox input is visible on this page.',hint:'check() ticks it only if it is not ticked yet.',ans:`await page.locator('#newsletter').check();`},
+ {g:24,t:'Check the radio button (NLP 44)',card:{n:44,s:'Check the radio button #{element}',el:'genderMaleRadio',l:'#MALE',d:''},task:'Translate the step.',hint:'check() works for radio buttons too.',ans:`await page.locator('#MALE').check();`},
+ {g:24,t:'Uncheck',card:{n:'',s:'Uncheck the checkbox #{element}',el:'newsletterCheckbox',l:'#newsletter',d:''},task:'Translate the step.',hint:'uncheck()',ans:`await page.locator('#newsletter').uncheck();`},
+ {g:24,t:'Hidden input: click the label',card:{n:45,s:'Click on #{element}',el:'taxOnlyAustriaLabel',l:'label[for="true"]',d:''},task:'The real radio input is hidden by the site\'s CSS, so "Check the radio button" fails with "element not visible". The step clicks the visible label instead. Translate it.',hint:'A plain click() on the label locator.',ans:`await page.locator('label[for="true"]').click();`},
+ {g:24,t:'Upload a file (NLP 17)',card:{n:17,s:'Click #{element} and select ${test-data} for file upload',el:'idUploadFront',l:'#uploadOne',d:'test-upload.jpg'},task:'The locator points to the file input.',hint:'setInputFiles(path)',ans:`await page.locator('#uploadOne').setInputFiles('test-upload.jpg');`},
+ // ---- Teresa Part 4: verify steps ----
+ {g:25,t:'Displays text (NLP 26)',card:{n:26,s:'Verify that the #{element} displays text ${test-data}',el:'stepIndicator',l:'p.george_step',d:'Schritt 2 von 4'},task:'The whole text must match.',hint:'await expect(locator).toHaveText("...")',ans:`await expect(page.locator('p.george_step')).toHaveText('Schritt 2 von 4');`},
+ {g:25,t:'Display text contains (NLP 24)',card:{n:24,s:'Verify that the #{element} display text contains ${test-data}',el:'promoCodeLabel',l:'label[for="promoCode"]',d:'Empfehlungs-Code'},task:'Only part of the text has to match.',hint:'toContainText',ans:`await expect(page.locator('label[for="promoCode"]')).toContainText('Empfehlungs-Code');`},
+ {g:25,t:'Has value (NLP 43)',card:{n:43,s:'Verify that the #{element} has value ${test-data}',el:'regularOutPaymentDropdown',l:'#regularOutPayment',d:'keine'},task:'This reads the input or select VALUE, not its visible text.',hint:'toHaveValue',ans:`await expect(page.locator('#regularOutPayment')).toHaveValue('keine');`},
+ {g:25,t:'Has non-empty value (NLP 69)',card:{n:69,s:'Verify that the #{element} has non-empty value',el:'epsSenderName',l:'#senderName',d:''},task:'The field must not be empty (any value is fine).',hint:'Negate toHaveValue with an empty string, or use not.toBeEmpty().',ans:`await expect(page.locator('#senderName')).not.toHaveValue('');`,alts:[`await expect(page.locator('#senderName')).not.toBeEmpty();`]},
+ {g:25,t:'Is checked (NLP 30)',card:{n:30,s:'Verify that the element #{element} is checked',el:'genderMaleRadio',l:'#MALE',d:''},task:'Translate the step.',hint:'toBeChecked',ans:`await expect(page.locator('#MALE')).toBeChecked();`},
+ {g:25,t:'Button is clickable (NLP 22)',card:{n:22,s:'Verify that the #{element} button is clickable',el:'weiterButton',l:'button[data-store="weiter"]',d:''},task:'Translate the step: the button must be enabled.',hint:'toBeEnabled',ans:`await expect(page.locator('button[data-store="weiter"]')).toBeEnabled();`},
+ {g:25,t:'Is disabled',card:{n:'',s:'Verify that the #{element} is disabled',el:'submitButton',l:'#submit',d:''},task:'Translate the step.',hint:'toBeDisabled',ans:`await expect(page.locator('#submit')).toBeDisabled();`},
+ {g:25,t:'Page displays element (NLP 49)',card:{n:49,s:'Verify that the current page displays an element #{element}',el:'idTypePassportActive',l:'.select-box.active',d:''},task:'Translate the step as an assertion.',hint:'toBeVisible',ans:`await expect(page.locator('.select-box.active')).toBeVisible();`},
+ {g:25,t:'Element is not displayed',card:{n:'',s:'Verify that the page does not display #{element}',el:'errorBanner',l:'.error-banner',d:''},task:'Translate the step.',hint:'toBeHidden() or not.toBeVisible()',ans:`await expect(page.locator('.error-banner')).toBeHidden();`,alts:[`await expect(page.locator('.error-banner')).not.toBeVisible();`]},
+ // ---- Teresa Part 5: data, conditions, dialogs, frames ----
+ {g:26,t:'Read a field value',card:{n:'',s:'Get the value of #{element} and store it in ${test-data}',el:'firstNameInput',l:'#vorname',d:'firstName'},task:'Store the value of the input in a constant named firstName.',hint:'const firstName = await locator.inputValue();',ans:`const firstName = await page.locator('#vorname').inputValue();`},
+ {g:26,t:'Read visible text',card:{n:'',s:'Store the text of #{element} into ${test-data}',el:'stepIndicator',l:'p.george_step',d:'stepText'},task:'Store the element text in a constant named stepText (an element, not an input).',hint:'textContent() (or innerText())',ans:`const stepText = await page.locator('p.george_step').textContent();`,alts:[`const stepText = await page.locator('p.george_step').innerText();`]},
+ {g:26,t:'Count elements',card:{n:'',s:'Store the count of elements matching #{element} into ${test-data}',el:'resultRows',l:'ul.results li',d:'rowCount'},task:'Store the number of matches in a constant named rowCount.',hint:'await locator.count()',ans:`const rowCount = await page.locator('ul.results li').count();`},
+ {g:26,t:'IF the element exists',card:{n:49,s:'IF: Verify that the current page displays an element #{element}  THEN: Click on #{element}',el:'cookieDialog, then cookieCloseButton',l:'#cookieDialog, then #cookieClose',d:''},task:'Close the cookie dialog only when it appears. If it does not appear, nothing should happen and the test must not fail.',hint:'if (await locator.isVisible()) { await other.click(); } isVisible() does not wait and never throws.',ans:`if (await page.locator('#cookieDialog').isVisible()) { await page.locator('#cookieClose').click(); }`},
+ {g:26,t:'Accept a JavaScript confirm',card:{n:'',s:'Accept the JavaScript confirm, after: Click on #{element}',el:'deleteButton',l:'#delete',d:''},task:'The click opens a confirm popup. Register the dialog handler BEFORE the click, and accept it.',hint:'page.on("dialog", dialog => dialog.accept()); then the click.',ans:`page.on('dialog', dialog => dialog.accept()); await page.locator('#delete').click();`},
+ {g:26,t:'Answer a JavaScript prompt',card:{n:'',s:'Enter ${test-data} in the JavaScript prompt, after: Click on #{element}',el:'renameButton',l:'#rename',d:'Report 2026'},task:'The click opens a prompt asking for a name. Answer it with the text, before the click.',hint:'dialog.accept("text") answers a prompt.',ans:`page.on('dialog', dialog => dialog.accept('Report 2026')); await page.locator('#rename').click();`},
+ {g:26,t:'Element inside an iframe',card:{n:'',s:'Click on #{element}  (element lives in iframe #payment)',el:'payNowButton',l:'#pay',d:''},task:'Enter the frame first. (See the iFrames tab for the full story.)',hint:'page.frameLocator("#payment").locator(...)',ans:`await page.frameLocator('#payment').locator('#pay').click();`},
+ {g:26,t:'Nested iframes',card:{n:'',s:'Enter ${test-data} in #{element}  (iframe #payment, then iframe #threeds)',el:'otpInput',l:'input[name="otp"]',d:'123456'},task:'One frameLocator per level.',hint:'page.frameLocator("#payment").frameLocator("#threeds").locator(...)',ans:`await page.frameLocator('#payment').frameLocator('#threeds').locator('input[name="otp"]').fill('123456');`},
+ {g:26,t:'New window opens',card:{n:'',s:'Click on #{element}, which opens a new window, then switch to it',el:'openReportLink',l:'#open-report',d:''},task:'Start waiting for the new page BEFORE the click, then click, together in one Promise.all.',hint:'const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(...).click()]);',ans:`const [popup] = await Promise.all([context.waitForEvent('page'), page.locator('#open-report').click()]);`,alts:[`const [popup] = await Promise.all([page.waitForEvent('popup'), page.locator('#open-report').click()]);`]},
 ];
+EX.forEach(e => { if(e.g >= 19 && e.g <= 21) e.mode = 'assert'; });
 
 /* ================= Engine ================= */
 const $ = id => document.getElementById(id);
 const docCache = {};
-let curS = 'web', curF = 'main', cur = null;
+let curS = 'web', curF = 'main', cur = null, curMode = 'path', lastAssert = '';
 const solved = new Set();
+const hasOwn = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
+const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
 
 function frameOf(sid, fid){ return SC[sid].frames.find(f => f.id === fid); }
 function getDoc(sid, fid){
   const key = sid + '/' + fid;
   if(!docCache[key]){
-    const f = frameOf(sid, fid);
-    docCache[key] = SC[sid].kind === 'xml'
-      ? new DOMParser().parseFromString(f.src, 'application/xml')
-      : new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + f.src + '</body></html>', 'text/html');
+    const f = frameOf(sid, fid), kind = SC[sid].kind;
+    if(kind === 'json') docCache[key] = JSON.parse(f.src);
+    else if(kind === 'xml') docCache[key] = new DOMParser().parseFromString(f.src, 'application/xml');
+    else docCache[key] = new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + f.src + '</body></html>', 'text/html');
   }
   return docCache[key];
 }
 const curDoc = () => getDoc(curS, curF);
 
+/* ---------- XPath (web, iFrames, Pega, Desktop) ---------- */
 function run(raw, d){
   d = d || curDoc();
   const xp = raw.trim().replace(/^xpath=/, '');
@@ -621,6 +1063,429 @@ function run(raw, d){
   }
 }
 
+/* ---------- Mini JSONPath (no eval: own parser) ---------- */
+function parseExpr(src){
+  let i = 0;
+  const ws = () => { while(i < src.length && /\s/.test(src[i])) i++; };
+  const eat = s => { ws(); if(src.startsWith(s, i)){ i += s.length; return true; } return false; };
+  const need = s => { if(!eat(s)) throw new Error('Expected "' + s + '" in the filter near "' + src.slice(i, i+10) + '"'); };
+  const OPS = {'==':(a,b)=>a==b,'!=':(a,b)=>a!=b,'===':(a,b)=>a===b,'!==':(a,b)=>a!==b,'<':(a,b)=>a<b,'<=':(a,b)=>a<=b,'>':(a,b)=>a>b,'>=':(a,b)=>a>=b};
+  const getProp = (v,k) => {
+    if(v === null || v === undefined) return undefined;
+    if((Array.isArray(v) || typeof v === 'string') && k === 'length') return v.length;
+    if(typeof v === 'object') return hasOwn(v, k) ? v[k] : undefined;
+    return undefined;
+  };
+  const callMethod = (v, name, args) => {
+    if(v === null || v === undefined) return undefined;
+    if(typeof v === 'string' && ['includes','indexOf','startsWith','endsWith','toLowerCase','toUpperCase','trim'].includes(name)) return v[name](...args);
+    if(Array.isArray(v) && ['includes','indexOf','join'].includes(name)) return v[name](...args);
+    throw new Error('.' + name + '() is not supported in this playground filter');
+  };
+  function parseOr(){ let l = parseAnd(); while(eat('||')){ const a = l, r = parseAnd(); l = c => a(c) || r(c); } return l; }
+  function parseAnd(){ let l = parseEq(); while(eat('&&')){ const a = l, r = parseEq(); l = c => a(c) && r(c); } return l; }
+  function parseEq(){ let l = parseRel(); for(;;){ ws(); const op = ['===','!==','==','!='].find(o => src.startsWith(o, i)); if(!op) return l; i += op.length; const a = l, r = parseRel(), f = OPS[op]; l = c => f(a(c), r(c)); } }
+  function parseRel(){ let l = parseUnary(); for(;;){ ws(); const op = ['<=','>=','<','>'].find(o => src.startsWith(o, i)); if(!op) return l; i += op.length; const a = l, r = parseUnary(), f = OPS[op]; l = c => f(a(c), r(c)); } }
+  function parseUnary(){
+    ws();
+    if(src[i] === '!' && src[i+1] !== '='){ i++; const e = parseUnary(); return c => !e(c); }
+    if(src[i] === '-'){ i++; const e = parseUnary(); return c => -e(c); }
+    return parsePostfix();
+  }
+  function parsePostfix(){
+    let e = parsePrimary();
+    for(;;){
+      ws();
+      if(src[i] === '.'){
+        i++; ws();
+        const m = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(src.slice(i));
+        if(!m) throw new Error('Expected a property name after "." in the filter');
+        i += m[0].length; const name = m[0], t = e; ws();
+        if(src[i] === '('){
+          i++; const args = []; ws();
+          if(src[i] !== ')'){ for(;;){ args.push(parseOr()); ws(); if(src[i] === ','){ i++; continue; } break; } }
+          need(')'); e = c => callMethod(t(c), name, args.map(a => a(c)));
+        } else e = c => getProp(t(c), name);
+      } else if(src[i] === '['){
+        i++; const idx = parseOr(); need(']'); const t = e; e = c => getProp(t(c), idx(c));
+      } else return e;
+    }
+  }
+  function parsePrimary(){
+    ws(); const ch = src[i];
+    if(ch === '@'){ i++; return c => c.cur; }
+    if(ch === '$'){ i++; return c => c.root; }
+    if(ch === '('){ i++; const e = parseOr(); need(')'); return e; }
+    if(ch === "'" || ch === '"'){
+      const q = ch; i++; let s = '';
+      while(i < src.length && src[i] !== q){ if(src[i] === '\\') i++; s += src[i++]; }
+      if(src[i] !== q) throw new Error('Unclosed quote in the filter');
+      i++; return () => s;
+    }
+    const n = /^\d+(\.\d+)?/.exec(src.slice(i));
+    if(n){ i += n[0].length; const v = parseFloat(n[0]); return () => v; }
+    const w = /^[A-Za-z_]+/.exec(src.slice(i));
+    if(w && ['true','false','null','undefined'].includes(w[0])){ i += w[0].length; const v = {true:true,false:false,null:null,undefined:undefined}[w[0]]; return () => v; }
+    throw new Error('Unexpected "' + src.slice(i, i+8) + '" in the filter');
+  }
+  const f = parseOr(); ws();
+  if(i < src.length) throw new Error('Unexpected "' + src.slice(i, i+8) + '" in the filter');
+  return f;
+}
+
+function splitTop(s){
+  const parts = []; let cur = '', q = null, depth = 0;
+  for(let j=0;j<s.length;j++){
+    const ch = s[j];
+    if(q){ cur += ch; if(ch === '\\'){ cur += s[++j]; } else if(ch === q) q = null; continue; }
+    if(ch === '"' || ch === "'"){ q = ch; cur += ch; continue; }
+    if(ch === '(' || ch === '[') depth++;
+    if(ch === ')' || ch === ']') depth--;
+    if(ch === ',' && depth === 0){ parts.push(cur.trim()); cur = ''; continue; }
+    cur += ch;
+  }
+  parts.push(cur.trim()); return parts;
+}
+function parseSelector(inner){
+  if(inner === '*') return {t:'wild'};
+  if(inner[0] === '?'){ return {t:'filter', f:parseExpr(inner.slice(1).trim())}; }
+  const items = splitTop(inner).map(p => {
+    let m;
+    if((m = /^(['"])(.*)\1$/.exec(p))) return {t:'name', name:m[2]};
+    if(/^-?\d+$/.test(p)) return {t:'index', i:parseInt(p, 10)};
+    if((m = /^(-?\d*):(-?\d*)(?::(-?\d*))?$/.exec(p))) return {t:'slice', a:m[1]===''?null:+m[1], b:m[2]===''?null:+m[2], s:(m[3]===undefined||m[3]==='')?1:+m[3]};
+    throw new Error('Cannot understand [' + p + ']');
+  });
+  return items.length === 1 ? items[0] : {t:'union', items};
+}
+function jpParse(path){
+  path = path.trim();
+  if(path[0] !== '$') throw new Error('A JSONPath must start with $');
+  let i = 1; const segs = [];
+  while(i < path.length){
+    let desc = false;
+    if(path.startsWith('..', i)){ desc = true; i += 2; }
+    else if(path[i] === '.'){ i++; }
+    else if(path[i] !== '[') throw new Error('Unexpected "' + path[i] + '" at position ' + i);
+    if(path[i] === '['){
+      let depth = 0, q = null, j = i;
+      for(; j < path.length; j++){
+        const ch = path[j];
+        if(q){ if(ch === '\\') j++; else if(ch === q) q = null; continue; }
+        if(ch === '"' || ch === "'"){ q = ch; continue; }
+        if(ch === '[' || ch === '(') depth++;
+        else if(ch === ']' || ch === ')'){ depth--; if(depth === 0) break; }
+      }
+      if(j >= path.length) throw new Error('Missing closing ]');
+      segs.push({desc, sel:parseSelector(path.slice(i+1, j).trim())}); i = j + 1;
+    } else if(path[i] === '*'){ i++; segs.push({desc, sel:{t:'wild'}}); }
+    else {
+      let j = i; while(j < path.length && path[j] !== '.' && path[j] !== '[') j++;
+      const name = path.slice(i, j); if(!name) throw new Error('Expected a name after "."');
+      segs.push({desc, sel:{t:'name', name}}); i = j;
+    }
+  }
+  return segs;
+}
+function jpChildren(n){
+  const v = n.v;
+  if(Array.isArray(v)) return v.map((x,i) => ({v:x, p:n.p.concat(i)}));
+  if(v !== null && typeof v === 'object') return Object.keys(v).map(k => ({v:v[k], p:n.p.concat(k)}));
+  return [];
+}
+function jpDesc(n, out){ out.push(n); jpChildren(n).forEach(c => jpDesc(c, out)); }
+function jpApply(sel, n, out, root){
+  const v = n.v;
+  if(sel.t === 'name'){ if(v !== null && typeof v === 'object' && !Array.isArray(v) && hasOwn(v, sel.name)) out.push({v:v[sel.name], p:n.p.concat(sel.name)}); }
+  else if(sel.t === 'index'){ if(Array.isArray(v)){ const k = sel.i < 0 ? v.length + sel.i : sel.i; if(k >= 0 && k < v.length) out.push({v:v[k], p:n.p.concat(k)}); } }
+  else if(sel.t === 'wild'){ jpChildren(n).forEach(c => out.push(c)); }
+  else if(sel.t === 'slice'){
+    if(Array.isArray(v)){
+      const len = v.length, st = sel.s; let a = sel.a, b = sel.b;
+      if(st > 0){
+        a = a === null ? 0 : (a < 0 ? Math.max(len + a, 0) : Math.min(a, len));
+        b = b === null ? len : (b < 0 ? Math.max(len + b, 0) : Math.min(b, len));
+        for(let k=a;k<b;k+=st) out.push({v:v[k], p:n.p.concat(k)});
+      } else if(st < 0){
+        a = a === null ? len - 1 : (a < 0 ? len + a : Math.min(a, len - 1));
+        b = b === null ? -1 : (b < 0 ? len + b : Math.min(b, len - 1));
+        for(let k=a;k>b;k+=st) out.push({v:v[k], p:n.p.concat(k)});
+      }
+    }
+  }
+  else if(sel.t === 'filter'){ jpChildren(n).forEach(c => { if(sel.f({cur:c.v, root})) out.push(c); }); }
+  else if(sel.t === 'union'){ sel.items.forEach(it => jpApply(it, n, out, root)); }
+}
+function jpEval(path, root){
+  let nodes = [{v:root, p:[]}];
+  jpParse(path).forEach(seg => {
+    let base = nodes;
+    if(seg.desc){ base = []; nodes.forEach(n => jpDesc(n, base)); }
+    const out = []; base.forEach(n => jpApply(seg.sel, n, out, root)); nodes = out;
+  });
+  return nodes;
+}
+function runJson(raw, d){
+  const p = raw.trim();
+  if(!p) return {empty:true};
+  try{ return {nodes:jpEval(p, d)}; } catch(e){ return {error:e.message}; }
+}
+const pathStr = p => '$' + p.map(k => typeof k === 'number' ? '[' + k + ']' : "['" + k + "']").join('');
+
+/* ---------- Mini Playwright-style expect ---------- */
+function fmtV(v){
+  try{ if(v === undefined) return 'undefined'; if(typeof v === 'function') return '[Function]'; const s = JSON.stringify(v); return s.length > 160 ? s.slice(0,157) + '…' : s; }
+  catch(e){ return String(v); }
+}
+function makeExpect(softFails){
+  class Asym { constructor(kind, arg){ this.kind = kind; this.arg = arg; } }
+  const isObj = v => v !== null && typeof v === 'object';
+  function asymMatch(m, v){
+    switch(m.kind){
+      case 'any': { const T = m.arg;
+        if(T === Number) return typeof v === 'number'; if(T === String) return typeof v === 'string';
+        if(T === Boolean) return typeof v === 'boolean'; if(T === Object) return isObj(v); if(T === Array) return Array.isArray(v);
+        return v instanceof T; }
+      case 'anything': return v !== null && v !== undefined;
+      case 'objectContaining': return isObj(v) && Object.keys(m.arg).every(k => hasOwn(v, k) && eq(v[k], m.arg[k], false));
+      case 'arrayContaining': return Array.isArray(v) && m.arg.every(x => v.some(y => eq(y, x, false)));
+      case 'stringContaining': return typeof v === 'string' && v.includes(m.arg);
+      case 'stringMatching': return typeof v === 'string' && (m.arg instanceof RegExp ? m.arg.test(v) : new RegExp(m.arg).test(v));
+    }
+    return false;
+  }
+  function eq(a, b, strict){
+    if(b instanceof Asym) return asymMatch(b, a);
+    if(a instanceof Asym) return asymMatch(a, b);
+    if(Object.is(a, b)) return true;
+    if(typeof a !== typeof b || a === null || b === null) return false;
+    if(Array.isArray(a) !== Array.isArray(b)) return false;
+    if(typeof a === 'object'){
+      const ka = Object.keys(a), kb = Object.keys(b);
+      const fa = strict ? ka : ka.filter(k => a[k] !== undefined), fb = strict ? kb : kb.filter(k => b[k] !== undefined);
+      if(fa.length !== fb.length) return false;
+      return fa.every(k => hasOwn(b, k) && eq(a[k], b[k], strict));
+    }
+    return false;
+  }
+  function subset(a, b){
+    if(b instanceof Asym) return asymMatch(b, a);
+    if(Array.isArray(b)) return Array.isArray(a) && a.length === b.length && b.every((x,i) => subset(a[i], x));
+    if(isObj(b)) return isObj(a) && Object.keys(b).every(k => hasOwn(a, k) && subset(a[k], b[k]));
+    return Object.is(a, b);
+  }
+  function getPath(obj, path){
+    const parts = Array.isArray(path) ? path : String(path).replace(/\[(\d+)\]/g, '.$1').split('.').filter(Boolean);
+    let c = obj;
+    for(const p of parts){ if(!isObj(c) || !hasOwn(c, p)) return {found:false}; c = c[p]; }
+    return {found:true, value:c};
+  }
+  function build(received, negate, soft){
+    const chk = (pass, name, expected, extra) => {
+      if(negate ? !pass : pass) return;
+      const msg = 'expect(received)' + (negate ? '.not' : '') + '.' + name + '(' + (expected || '') + ')\n  Received: ' + fmtV(received) + (extra ? '\n  ' + extra : '');
+      if(soft){ softFails.push(msg); return; }
+      throw new Error(msg);
+    };
+    return {
+      toBe: e => chk(Object.is(received, e), 'toBe', fmtV(e)),
+      toEqual: e => chk(eq(received, e, false), 'toEqual', fmtV(e)),
+      toStrictEqual: e => chk(eq(received, e, true), 'toStrictEqual', fmtV(e)),
+      toBeTruthy: () => chk(!!received, 'toBeTruthy'),
+      toBeFalsy: () => chk(!received, 'toBeFalsy'),
+      toBeNull: () => chk(received === null, 'toBeNull'),
+      toBeUndefined: () => chk(received === undefined, 'toBeUndefined'),
+      toBeDefined: () => chk(received !== undefined, 'toBeDefined'),
+      toBeGreaterThan: e => chk(typeof received === 'number' && received > e, 'toBeGreaterThan', fmtV(e)),
+      toBeGreaterThanOrEqual: e => chk(typeof received === 'number' && received >= e, 'toBeGreaterThanOrEqual', fmtV(e)),
+      toBeLessThan: e => chk(typeof received === 'number' && received < e, 'toBeLessThan', fmtV(e)),
+      toBeLessThanOrEqual: e => chk(typeof received === 'number' && received <= e, 'toBeLessThanOrEqual', fmtV(e)),
+      toBeCloseTo: (e, d = 2) => chk(typeof received === 'number' && Math.abs(received - e) < Math.pow(10, -d) / 2, 'toBeCloseTo', fmtV(e) + ', ' + d),
+      toContain: e => chk((Array.isArray(received) && received.some(x => Object.is(x, e))) || (typeof received === 'string' && typeof e === 'string' && received.includes(e)), 'toContain', fmtV(e)),
+      toContainEqual: e => chk(Array.isArray(received) && received.some(x => eq(x, e, false)), 'toContainEqual', fmtV(e)),
+      toHaveLength: n => chk((Array.isArray(received) || typeof received === 'string') && received.length === n, 'toHaveLength', fmtV(n), 'Received length: ' + (received && received.length)),
+      toHaveProperty: (p, ...v) => { const r = isObj(received) ? getPath(received, p) : {found:false}; chk(r.found && (v.length === 0 || eq(r.value, v[0], false)), 'toHaveProperty', fmtV(p) + (v.length ? ', ' + fmtV(v[0]) : '')); },
+      toMatch: e => chk(typeof received === 'string' && (e instanceof RegExp ? e.test(received) : received.includes(e)), 'toMatch', String(e)),
+      toMatchObject: e => chk(subset(received, e), 'toMatchObject', fmtV(e)),
+      toBeOK: () => chk(!!received && typeof received.ok === 'function' && received.ok(), 'toBeOK')
+    };
+  }
+  const make = (r, soft) => { const m = build(r, false, soft); m.not = build(r, true, soft); return m; };
+  const expect = r => make(r, false);
+  expect.soft = r => make(r, true);
+  expect.any = T => new Asym('any', T);
+  expect.anything = () => new Asym('anything');
+  expect.objectContaining = o => new Asym('objectContaining', o);
+  expect.arrayContaining = a => new Asym('arrayContaining', a);
+  expect.stringContaining = s => new Asym('stringContaining', s);
+  expect.stringMatching = r => new Asym('stringMatching', r);
+  return expect;
+}
+async function runAssert(code, ctx){
+  const softFails = [], ex = makeExpect(softFails);
+  const response = {
+    status: () => ctx.status, ok: () => ctx.status >= 200 && ctx.status < 300,
+    headers: () => ctx.headers, url: () => ctx.url,
+    json: async () => JSON.parse(JSON.stringify(ctx.body)), text: async () => JSON.stringify(ctx.body)
+  };
+  let fn;
+  try{ fn = new AsyncFunction('expect', 'response', 'body', code); }
+  catch(e){
+    if(e && e.name === 'EvalError') return {ok:false, blocked:true, msg:'This page does not allow running typed code (content-security policy). Open the GitHub Pages version to practice assertions.'};
+    return {ok:false, msg:'Syntax error: ' + ((e && e.message) || e)};
+  }
+  try{
+    await Promise.race([fn(ex, response, ctx.body), new Promise((_, rej) => setTimeout(() => rej(new Error('Timed out after 2 seconds')), 2000))]);
+  }catch(e){ return {ok:false, msg:(e && e.message) || String(e)}; }
+  if(softFails.length) return {ok:false, msg:softFails.join('\n')};
+  return {ok:true};
+}
+function baseCtx(){
+  const f = frameOf(curS, curF);
+  return {body:JSON.parse(f.src), status:f.status, headers:Object.assign({}, f.headers), url:f.url};
+}
+
+/* ---------- Teresa: recording stand-in for Playwright ---------- */
+const T_STR = Symbol('str');
+const T_ACT = new Set(['click','dblclick','fill','type','pressSequentially','press','check','uncheck','selectOption','hover','setInputFiles','waitFor','goto','waitForURL','waitForTimeout','waitForLoadState','waitForEvent','waitForSelector','textContent','innerText','inputValue','getAttribute','isVisible','isChecked','isEnabled','isDisabled','count','reload','goBack','goForward','on','once','evaluate','accept','dismiss','bringToFront','close','screenshot','focus','blur','clear','dragTo','scrollIntoViewIfNeeded','allTextContents','newContext','newPage']);
+function tFmt(v){
+  if(v !== null && (typeof v === 'object' || typeof v === 'function') && v[T_STR]) return v[T_STR];
+  if(typeof v === 'function') return '[Function]';
+  if(v instanceof RegExp) return '/' + v.source.replace(/\\/g, '') + '/' + v.flags;
+  if(v === undefined) return 'undefined';
+  try{ return JSON.stringify(v); }catch(e){ return String(v); }
+}
+function tRecorder(log){
+  const mk = str => new Proxy(function(){}, {
+    get(t, p){
+      if(p === T_STR) return str;
+      if(p === 'then') return undefined;
+      if(p === Symbol.toPrimitive || p === 'toString') return () => str;
+      if(typeof p === 'symbol') return undefined;
+      return mk(str + '.' + p);
+    },
+    apply(t, th, args){
+      const name = str.slice(str.lastIndexOf('.') + 1);
+      let a = args.map(tFmt).join(', ');
+      if(str.endsWith('.locator') || str.endsWith('.frameLocator')) a = a.replace(/^"xpath=/, '"');
+      const full = str + '(' + a + ')';
+      if(T_ACT.has(name) || /^to[A-Z]/.test(name)) log.push(full);
+      if((name === 'on' || name === 'once') && typeof args[1] === 'function'){ try{ args[1](mk('dialog')); }catch(e){} }
+      return mk(full);
+    }
+  });
+  const expect = new Proxy(function(){}, {
+    get(t, p){ return p === 'soft' || p === 'poll' ? expect : undefined; },
+    apply(t, th, args){ return mk('expect(' + args.map(tFmt).join(', ') + ')'); }
+  });
+  return {page: mk('page'), context: mk('context'), browser: mk('browser'), request: mk('request'), expect};
+}
+async function tRun(code){
+  const log = [], env = tRecorder(log);
+  if(/\bwhile\s*\(\s*(true|1)\s*\)|\bfor\s*\(\s*;\s*;/.test(code)) return {log, error:'Endless loops are not allowed here.'};
+  let fn;
+  try{ fn = new AsyncFunction('page', 'expect', 'context', 'browser', 'request', code); }
+  catch(e){
+    if(e && e.name === 'EvalError') return {log, blocked:true, error:'This page does not allow running typed code (content-security policy). Open the GitHub Pages version to practice.'};
+    return {log, error:'Syntax error: ' + ((e && e.message) || e)};
+  }
+  try{ await Promise.race([fn(env.page, env.expect, env.context, env.browser, env.request), new Promise((_, r) => setTimeout(() => r(new Error('Timed out')), 2000))]); }
+  catch(e){ return {log, error:(e && e.message) || String(e)}; }
+  return {log};
+}
+async function tExpected(e){
+  const out = [];
+  for(const c of [e.ans].concat(e.alts || [])){ const r = await tRun(c); out.push(r.log); }
+  return out;
+}
+const tKey = l => l.join(' | ');
+function tName(s){ const m = /\.([A-Za-z]+)\(/.exec(s.slice(s.lastIndexOf(').') + 1)) ; return m ? m[1] : s; }
+function tLast(s){ const i = s.lastIndexOf(').'); return i < 0 ? s : s.slice(i + 2); }
+
+function renderTeresa(){
+  const sb = $('sandbox'); sb.textContent = '';
+  const mkEl = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; };
+  const wrap = mkEl('div', 'tcard');
+  if(cur === null){
+    wrap.appendChild(mkEl('div', 'tcap', 'Free practice'));
+    wrap.appendChild(mkEl('p', '', 'Type any Playwright code on the line above and press Check. The panel on the right lists exactly which calls your code made. Pick an exercise to see a Teresa step to translate.'));
+    wrap.appendChild(mkEl('p', 'sub', 'Available objects: page, expect, context, browser, request.'));
+    sb.appendChild(wrap); return;
+  }
+  const c = EX[cur].card;
+  wrap.appendChild(mkEl('div', 'tcap', 'Teresa test step'));
+  const row = (k, v, mono) => { const r = mkEl('div', 'trow'); r.appendChild(mkEl('span', 'tk', k)); r.appendChild(mkEl('span', 'tv' + (mono ? ' mono' : ''), v || '(none)')); wrap.appendChild(r); };
+  row('NLP #', c.n === '' ? '(no number in your list)' : String(c.n));
+  row('Step', c.s);
+  row('Element', c.el);
+  row('Locator', c.l, true);
+  row('Test data', c.d);
+  wrap.appendChild(mkEl('div', 'tcap2', 'Becomes in Playwright: your code'));
+  sb.appendChild(wrap);
+}
+let tLastLog = null, tMsg = '';
+function setTOut(){
+  const o = $('out');
+  if(tLastLog === null){ o.textContent = 'Press Check (or Enter). This panel then lists every Playwright call your code made, in order.'; return; }
+  o.textContent = (tLastLog.length ? 'Calls your code made:\n' + tLastLog.map((l, i) => (i + 1) + '. ' + l).join('\n') : 'Your code made no Playwright calls.') + (tMsg ? '\n\n' + tMsg : '');
+}
+function updateTeresa(){
+  $('src').hidden = true; $('tree').hidden = true; $('out').hidden = false;
+  $('boxTitle').textContent = 'Teresa step';
+  $('srcTitle').textContent = 'What your Playwright code did';
+  $('chips').textContent = '';
+  renderTeresa();
+  $('pw').textContent = cur === null ? 'Teresa step + Playwright line' : 'Teresa: ' + EX[cur].card.s.replace('#{element}', EX[cur].card.el || '#{element}').replace('${test-data}', EX[cur].card.d || '${test-data}');
+  setTOut();
+  if(!$('xp').value.trim()) setStatus('Type the Playwright line above, then press Check'); 
+}
+async function checkTeresa(){
+  const code = $('xp').value;
+  if(!code.trim()){ setStatus('Type some Playwright code first'); return; }
+  setStatus('Running…');
+  const r = await tRun(code);
+  tLastLog = r.log; tMsg = '';
+  if(r.blocked){ tMsg = r.error; setTOut(); setStatus(r.error, 'bad'); return; }
+  if(r.error){ tMsg = '✗ ' + r.error; setTOut(); setStatus('✗ Your code stopped with an error. See the right panel.', 'bad'); return; }
+  if(cur === null){ tMsg = r.log.length ? '' : 'Tip: call a method such as click(), fill() or expect(...).toHaveText(...).'; setTOut(); setStatus(r.log.length + ' Playwright call' + (r.log.length === 1 ? '' : 's') + ' recorded'); return; }
+  const ok = await tExpected(EX[cur]);
+  if(ok.some(l => tKey(l) === tKey(r.log))){ tMsg = '✓ Matches the Teresa step.'; setTOut(); setStatus('✓ Correct: the same locator, method and value.', 'ok'); solved.add(cur); refreshList(); return; }
+  const want = ok[0];
+  let why;
+  if(!r.log.length) why = 'No Playwright call was made. Did you call a method like click() or fill()?';
+  else if(r.log.length === want.length && r.log.slice().sort().join('|') === want.slice().sort().join('|')) why = 'The right calls, but in the wrong order. Think about what must happen first (for example a dialog handler is registered before the click that opens the dialog).';
+  else if(r.log.length !== want.length) why = 'Your code made ' + r.log.length + ' call(s); this step needs ' + want.length + '.';
+  else {
+    const sameMethods = r.log.every((l, i) => tLast(l).replace(/\(.*$/, '') === tLast(want[i]).replace(/\(.*$/, ''));
+    const sameLoc = r.log.every((l, i) => l.slice(0, Math.max(0, l.length - tLast(l).length)) === want[i].slice(0, Math.max(0, want[i].length - tLast(want[i]).length)));
+    why = sameMethods && sameLoc ? 'Right locator and method, but check the value or options you pass.' : sameMethods ? 'Right method, but the locator is not the one on the Teresa card. Copy it exactly.' : 'The locator looks fine, but the method is not the one this action maps to. Check the hint.';
+  }
+  tMsg = '✗ ' + why; setTOut(); setStatus('Not yet: ' + why, 'bad');
+}
+
+function buildTref(){
+  const q = ($('trefq').value || '').toLowerCase().trim(), box = $('trefbody'); box.textContent = '';
+  let lastCat = null, n = 0;
+  const t = document.createElement('table'); t.className = 'cheat tref';
+  const hr = t.insertRow(); ['NLP #', 'Teresa action', 'What it does', 'Playwright', 'Watch out'].forEach(h => { const c = document.createElement('th'); c.textContent = h; hr.appendChild(c); });
+  TACTIONS.forEach(a => {
+    if(q && !(a.join(' ').toLowerCase().includes(q))) return;
+    n++;
+    if(a[0] !== lastCat){ lastCat = a[0]; const h = t.insertRow(); const c = h.insertCell(); c.colSpan = 5; c.className = 'tcat'; c.textContent = a[0]; }
+    const r = t.insertRow();
+    [a[1] ? 'NLP ' + a[1] : '', a[2], a[3], a[4], a[5] || 'Nothing special.'].forEach((v, i) => { const c = r.insertCell(); c.textContent = v; if(i === 3) c.className = 'tpw'; });
+  });
+  const m = document.createElement('table'); m.className = 'cheat tref';
+  const mh = m.insertRow(); ['Playwright method', 'What it does'].forEach(h => { const c = document.createElement('th'); c.textContent = h; mh.appendChild(c); });
+  let mn = 0;
+  PWMETHODS.forEach(x => { if(q && !(x.join(' ').toLowerCase().includes(q))) return; mn++; const r = m.insertRow(); x.forEach((v, i) => { const c = r.insertCell(); c.textContent = v; if(i === 0) c.className = 'tpw'; }); });
+  if(!n && !mn){ const p = document.createElement('p'); p.className = 'sub'; p.textContent = 'Nothing matches. Try a word such as click, wait, url or checkbox.'; box.appendChild(p); return; }
+  if(n){ const h = document.createElement('h3'); h.textContent = 'Teresa actions'; box.appendChild(h); box.appendChild(t); }
+  if(mn){ const h = document.createElement('h3'); h.textContent = 'Playwright methods used'; box.appendChild(h); box.appendChild(m); }
+}
+$('trefq').addEventListener('input', buildTref);
+
+/* ---------- Describe / trees / renderers ---------- */
 function describe(n){
   if(n.nodeType===1){
     if(SC[curS].kind==='xml'){
@@ -689,13 +1554,79 @@ function buildDesk(n, hits, parentType){
   return el;
 }
 
+function buildJson(v, path, key, hits, last){
+  const wrap = document.createElement('div'); wrap.className = 'jn';
+  const head = document.createElement('div');
+  const add = (cls, text) => { const s = document.createElement('span'); if(cls) s.className = cls; s.textContent = text; head.appendChild(s); };
+  if(key !== null) add('jk', JSON.stringify(String(key)) + ': ');
+  const comma = last ? '' : ',';
+  if(v !== null && typeof v === 'object'){
+    const isArr = Array.isArray(v), keys = isArr ? v.map((_,i) => i) : Object.keys(v);
+    if(!keys.length){ add('jb', isArr ? '[]' : '{}'); add('', comma); wrap.appendChild(head); }
+    else {
+      add('jb', isArr ? '[' : '{'); wrap.appendChild(head);
+      keys.forEach((k, idx) => wrap.appendChild(buildJson(v[k], path.concat(k), isArr ? null : k, hits, idx === keys.length - 1)));
+      const close = document.createElement('div'), cs = document.createElement('span');
+      cs.className = 'jb'; cs.textContent = (isArr ? ']' : '}') + comma; close.appendChild(cs); wrap.appendChild(close);
+    }
+  } else {
+    add(v === null ? 'jnull' : typeof v === 'string' ? 'js' : typeof v === 'number' ? 'jnum' : 'jb', JSON.stringify(v)); add('', comma); wrap.appendChild(head);
+  }
+  if(hits.has(JSON.stringify(path))) wrap.setAttribute('data-hit', '1');
+  return wrap;
+}
+const STATUS_TEXT = {200:'OK', 201:'Created', 400:'Bad Request', 401:'Unauthorized', 404:'Not Found', 500:'Server Error'};
+function renderJson(hitNodes){
+  const f = frameOf(curS, curF), sb = $('sandbox'); sb.textContent = '';
+  const hc = document.createElement('div'); hc.className = 'hcard';
+  const m = document.createElement('span'); m.className = 'hm'; m.textContent = f.method;
+  const u = document.createElement('span'); u.textContent = f.url;
+  const st = document.createElement('span'); st.className = 'hs ' + (f.status < 400 ? 'ok' : 'err'); st.textContent = f.status + ' ' + (STATUS_TEXT[f.status] || '');
+  hc.append(m, u, st);
+  Object.keys(f.headers).forEach(k => { const h = document.createElement('div'); h.className = 'hh'; h.textContent = k + ': ' + f.headers[k]; hc.appendChild(h); });
+  sb.appendChild(hc);
+  const hits = new Set((hitNodes || []).map(n => JSON.stringify(n.p)));
+  sb.appendChild(buildJson(getDoc(curS, curF), [], null, hits, true));
+}
+function reqCode(){
+  const f = frameOf(curS, curF);
+  return "const response = await request." + f.method.toLowerCase() + "('" + f.url + "');\nconst body = await response.json();   // the JSON shown on the left";
+}
+function setOut(){ $('out').textContent = reqCode() + (lastAssert ? '\n\n' + lastAssert : ''); }
+
+function updateJson(){
+  const raw = $('xp').value, d = curDoc();
+  $('src').hidden = true; $('tree').hidden = true; $('out').hidden = false;
+  $('boxTitle').textContent = 'API response (matches highlighted)';
+  $('chips').textContent = '';
+  if(curMode === 'path'){
+    const res = runJson(raw, d);
+    renderJson(res.nodes);
+    $('srcTitle').textContent = 'What the JSONPath returns (path → value)';
+    const p = raw.trim().replace(/'/g, "\\'");
+    $('pw').textContent = "import { JSONPath } from 'jsonpath-plus';\nconst result = JSONPath({ path: '" + (p || '$...') + "', json: body });";
+    if(res.empty){ setStatus('Type a JSONPath above, for example $.items[*].id'); $('out').textContent = reqCode(); }
+    else if(res.error){ setStatus('Invalid JSONPath: ' + res.error, 'bad'); $('out').textContent = reqCode(); }
+    else {
+      setStatus(res.nodes.length + ' match' + (res.nodes.length === 1 ? '' : 'es'));
+      $('out').textContent = res.nodes.length ? res.nodes.slice(0, 40).map(n => pathStr(n.p) + '   →   ' + fmtV(n.v)).join('\n') : 'No matches. A JSONPath that finds nothing returns an empty array: []';
+    }
+  } else {
+    renderJson([]);
+    $('srcTitle').textContent = 'Request code and assertion result';
+    $('pw').textContent = reqCode().split('\n')[0] + "\nconst body = await response.json();\n" + (raw.trim() || 'expect(...)');
+    setStatus(raw.trim() ? 'Press Check (or Enter) to run your assertion' : 'Type an assertion above, for example expect(response.status()).toBe(200)');
+    setOut();
+  }
+}
+
 function render(res){
   const d = curDoc(), s = SC[curS], sb = $('sandbox');
   sb.textContent = '';
   const isXml = s.kind === 'xml';
   $('boxTitle').textContent = isXml ? 'Desktop app screen (matches highlighted)' : 'Rendered page (matches highlighted)';
   $('srcTitle').textContent = isXml ? 'UI tree, what Appium page source returns (matches highlighted)' : 'Source of the document you are querying';
-  $('src').hidden = isXml; $('tree').hidden = !isXml;
+  $('src').hidden = isXml; $('tree').hidden = !isXml; $('out').hidden = true;
   const chips = $('chips'); chips.textContent = '';
   const hits = new Map();
   if(res.nodes){
@@ -712,14 +1643,15 @@ function render(res){
     const tr = $('tree'); tr.textContent = ''; tr.appendChild(buildTree(d.documentElement, hits));
   } else {
     hits.forEach((v,n) => n.setAttribute('data-hit', v));
-    sb.innerHTML = d.body.innerHTML;
+    const clone = d.body.cloneNode(true);
     hits.forEach((v,n) => n.removeAttribute('data-hit'));
-    sb.querySelectorAll('iframe').forEach(f => {
+    clone.querySelectorAll('iframe').forEach(f => {
       const p = document.createElement('div'); p.className = 'ifr';
-      p.textContent = '⟨iframe⟩ ' + (f.id ? '#' + f.id + ' ' : '') + (f.getAttribute('title') ? '"' + f.getAttribute('title') + '" ' : '') + 'is a separate document';
+      p.textContent = '⟨iframe⟩ ' + (f.id ? '#' + f.id + ' ' : (f.getAttribute('name') ? 'name=' + f.getAttribute('name') + ' ' : '')) + (f.getAttribute('title') ? '"' + f.getAttribute('title') + '" ' : '') + '(a separate document)';
       const h = f.getAttribute('data-hit'); if(h) p.setAttribute('data-hit', h);
       f.replaceWith(p);
     });
+    while(clone.firstChild) sb.appendChild(clone.firstChild);
   }
 }
 
@@ -731,11 +1663,16 @@ function pwText(xp){
   const q = xp.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   if(s.kind === 'xml') return "driver.find_element(AppiumBy.XPATH, '" + q + "').click()   # Appium Python client";
   let base = 'page';
-  frameOf(curS, curF).path.forEach(p => { base += ".frameLocator('" + p.replace(/'/g,"\\'") + "')"; });
+  frameOf(curS, curF).path.forEach(p => {
+    const sel = typeof p === 'string' ? p : p.sel;
+    base += ".frameLocator('" + sel.replace(/'/g,"\\'") + "')" + (typeof p === 'object' && p.nth !== undefined ? '.nth(' + p.nth + ')' : '');
+  });
   return 'await ' + base + ".locator('xpath=" + q + "').click();";
 }
 
 function update(){
+  if(SC[curS].kind === 'json') return updateJson();
+  if(SC[curS].kind === 'teresa') return updateTeresa();
   const raw = $('xp').value, res = run(raw);
   render(res.nodes ? res : {});
   $('src').textContent = frameOf(curS, curF).src;
@@ -748,9 +1685,47 @@ function update(){
 
 function sameNode(a,b){ return a===b || (a.nodeType!==1 && a.nodeType===b.nodeType && describe(a)===describe(b)); }
 
-function check(){
+async function checkJson(){
+  const raw = $('xp').value;
+  if(curMode === 'path'){
+    if(cur === null){ setStatus('Pick an exercise first'); return; }
+    const e = EX[cur], want_f = e.f || SC[curS].frames[0].id;
+    if(curF !== want_f){ curF = want_f; $('frameSel').value = curF; update(); }
+    const d = getDoc(curS, curF), mine = runJson(raw, d), want = runJson(e.ans, d);
+    if(mine.empty){ setStatus('Type a JSONPath first'); return; }
+    if(mine.error){ setStatus('Invalid JSONPath: ' + mine.error, 'bad'); return; }
+    const mv = mine.nodes.map(n => JSON.stringify(n.v)), wv = want.nodes.map(n => JSON.stringify(n.v));
+    if(mv.join('|') === wv.join('|')){ setStatus('✓ Correct: ' + wv.length + ' value' + (wv.length === 1 ? '' : 's') + '. Any JSONPath that returns the same values counts.', 'ok'); solved.add(cur); refreshList(); }
+    else if(mv.length === wv.length && mv.slice().sort().join('|') === wv.slice().sort().join('|')){ setStatus('✓ Correct values (in a different order).', 'ok'); solved.add(cur); refreshList(); }
+    else if(mv.length === 0) setStatus('No matches. Check names, quotes and the filter condition.', 'bad');
+    else if(mv.length === wv.length) setStatus('Right number of matches, but the values differ. You returned ' + fmtV(mine.nodes[0].v).slice(0, 60) + '... Do you need a property of it (like .id) or the whole item?', 'bad');
+    else setStatus('Not yet: you returned ' + mv.length + ' value(s), expected ' + wv.length + '. Compare the highlights to the task.', 'bad');
+    return;
+  }
+  // assertion mode
+  if(!raw.trim()){ setStatus('Type an assertion first'); return; }
+  if(cur !== null){ const wf = EX[cur].f || 'main'; if(curF !== wf){ curF = wf; $('frameSel').value = curF; update(); } }
+  setStatus('Running…');
+  const real = await runAssert(raw, baseCtx());
+  if(real.blocked){ lastAssert = real.msg; setOut(); setStatus(real.msg, 'bad'); return; }
+  if(!real.ok){ lastAssert = '✗ Your assertion FAILS on the real response:\n' + real.msg; setOut(); setStatus('✗ It fails on the real response. See the result panel.', 'bad'); return; }
+  if(cur === null){ lastAssert = '✓ Your assertion passes on the real response.'; setOut(); setStatus('✓ Passes on the real response.', 'ok'); return; }
+  const mut = EX[cur].m || [], slipped = [];
+  for(const [label, fn] of mut){ const c = baseCtx(); fn(c); const r = await runAssert(raw, c); if(r.ok) slipped.push(label); }
+  if(slipped.length){
+    lastAssert = 'It passes on the real response, but it ALSO passes when the response is broken:\n- ' + slipped.join('\n- ') + '\nMake the assertion stricter so these broken cases fail.';
+    setOut(); setStatus('Almost: it would not catch ' + slipped.length + ' broken case' + (slipped.length === 1 ? '' : 's') + '. See the result panel.', 'bad');
+  } else {
+    lastAssert = '✓ Passes on the real response and fails on all ' + mut.length + ' broken variants.';
+    setOut(); setStatus('✓ Correct: it passes on the real response and catches every broken case.', 'ok'); solved.add(cur); refreshList();
+  }
+}
+
+async function check(){
+  if(SC[curS].kind === 'json') return checkJson();
+  if(SC[curS].kind === 'teresa') return checkTeresa();
   if(cur===null){ setStatus('Pick an exercise first'); return; }
-  const e = EX[cur], want_f = e.f || 'main';
+  const e = EX[cur], want_f = e.f || SC[curS].frames[0].id;
   if(curF !== want_f){ curF = want_f; $('frameSel').value = curF; update(); }
   const d = getDoc(curS, curF);
   const mine = run($('xp').value, d), wantRes = run(e.ans, d);
@@ -775,26 +1750,41 @@ function localNumbers(){
 }
 const LOCAL = localNumbers();
 
+function syncMode(){
+  const j = SC[curS].kind === 'json';
+  $('modeRow').hidden = !j;
+  $('modePath').classList.toggle('on', curMode === 'path'); $('modeAssert').classList.toggle('on', curMode === 'assert');
+  $('modePath').disabled = $('modeAssert').disabled = (cur !== null);
+  const tk = SC[curS].kind === 'teresa';
+  $('xp').placeholder = tk ? "await page.locator('#vorname').fill('Max');" : j ? (curMode === 'path' ? '$.items[?(@.amount > 1000)].id' : "expect(response.status()).toBe(200)") : '//button[normalize-space()="Sign in"]';
+  $('check').textContent = ((j && curMode === 'assert') || tk) ? 'Run & Check' : 'Check';
+}
+
 function select(i){
   cur = i; const e = EX[i], s = SC[curS];
-  curF = e.f || 'main'; $('frameSel').value = curF;
+  curF = e.f || SC[curS].frames[0].id; $('frameSel').value = curF;
+  if(s.kind === 'json') curMode = e.mode || 'path';
+  lastAssert = ''; tLastLog = null; tMsg = '';
   $('exTitle').textContent = '#' + LOCAL[i] + ' · ' + e.t;
   $('exTask').textContent = (s.frames.length>1 ? '[' + frameOf(curS,curF).label + '] ' : '') + e.task;
   $('reveal').textContent = ''; $('coach').hidden = true;
   $('xp').value = ''; $('xp').focus();
-  update(); refreshList();
+  syncMode(); update(); refreshList();
 }
 
 function setScenario(sid){
-  curS = sid; curF = 'main'; cur = null;
+  curS = sid; curF = SC[sid].frames[0].id; cur = null; curMode = 'path'; lastAssert = ''; tLastLog = null; tMsg = '';
   const s = SC[sid], fs = $('frameSel'); fs.textContent = '';
   s.frames.forEach(f => { const o=document.createElement('option'); o.value=f.id; o.textContent=f.label; fs.appendChild(o); });
   $('frameRow').hidden = s.frames.length < 2;
+  $('docLbl').textContent = s.kind === 'json' ? 'Response you are querying:' : 'Document you are querying:';
+  $('docHint').textContent = s.docHint || (s.kind === 'json' ? 'Same kind of request, different response shapes.' : 'XPath only sees the document you are inside, like a Playwright frame.');
   $('scIntro').textContent = s.intro;
   $('exTitle').textContent = 'Free practice';
-  $('exTask').textContent = 'Pick an exercise on the left, or just type any XPath to explore.';
+  $('exTask').textContent = 'Pick an exercise on the left, or just type any ' + (s.kind === 'json' ? 'JSONPath or assertion' : s.kind === 'teresa' ? 'Playwright code' : 'XPath') + ' to explore.';
   $('reveal').textContent = ''; $('coach').hidden = true; $('xp').value = '';
-  update(); refreshList();
+  $('jcheat').open = s.kind === 'json'; $('jcheat').hidden = s.kind !== 'json'; $('xcheat').hidden = !(s.kind === 'html' || s.kind === 'xml'); $('tref').hidden = s.kind !== 'teresa'; if(s.kind === 'teresa') buildTref();
+  syncMode(); update(); refreshList();
 }
 
 function renderTabs(){
@@ -833,9 +1823,11 @@ function refreshList(){
   $('progtxt').textContent = solved.size + ' / ' + EX.length + ' practiced';
 }
 
-$('xp').addEventListener('input', update);
+$('xp').addEventListener('input', () => { if(curMode === 'assert') lastAssert = ''; update(); });
 $('xp').addEventListener('keydown', e => { if(e.key==='Enter') check(); });
-$('frameSel').addEventListener('change', e => { curF = e.target.value; update(); });
+$('frameSel').addEventListener('change', e => { curF = e.target.value; lastAssert = ''; update(); });
+$('modePath').onclick = () => { if(cur !== null) return; curMode = 'path'; lastAssert = ''; syncMode(); update(); };
+$('modeAssert').onclick = () => { if(cur !== null) return; curMode = 'assert'; lastAssert = ''; syncMode(); update(); };
 $('check').onclick = check;
 $('hintBtn').onclick = () => { if(cur===null) return; $('reveal').textContent=''; const d=document.createElement('div'); d.className='reveal'; d.textContent='Hint: '+EX[cur].hint; $('reveal').appendChild(d); };
 $('ansBtn').onclick = () => { if(cur===null) return; $('reveal').textContent=''; const d=document.createElement('div'); d.className='reveal'; d.textContent='One valid answer: '; const c=document.createElement('code'); c.textContent=EX[cur].ans; d.appendChild(c); $('reveal').appendChild(d); };
@@ -848,7 +1840,51 @@ let sampleFn = null, askCtl = null;
 })();
 
 function buildPrompt(){
-  const s = SC[curS], f = frameOf(curS, curF), mineRaw = $('xp').value, mine = run(mineRaw);
+  const s = SC[curS], f = frameOf(curS, curF), mineRaw = $('xp').value;
+  if(s.kind === 'teresa'){
+    const c = cur === null ? null : EX[cur].card;
+    return `You are a patient Playwright coach for someone moving from the in-house tool Teresa (which runs steps on Playwright) to writing Playwright code directly (team upskilling, not a competition).
+
+Teresa step: ${c ? 'NLP ' + (c.n || 'none') + ' | ' + c.s + ' | element ' + c.el + ' | locator ' + c.l + ' | test data ' + c.d : '(free practice, no step selected)'}
+Exercise: ${cur === null ? 'Free practice. Explain what their code does and how to improve it.' : EX[cur].task}
+Their code: ${$('xp').value.trim() || '(empty)'}
+What the checker saw: ${tLastLog === null ? 'They have not pressed Check yet.' : (tLastLog.length ? tLastLog.join(' | ') : 'no Playwright calls') + (tMsg ? ' ' + tMsg : '')}${cur === null ? '' : '\nReference solution (SECRET, do not reveal it): ' + EX[cur].ans}
+
+Coach them:
+- Find the specific mistake (wrong method, wrong locator copied, forgot await, wrong option such as label vs value, 0-based vs 1-based counting) and explain WHY in one or two plain sentences.
+- Give a nudge or a small fragment, not the full final line, unless they are already correct or off by a character.
+- If it is already correct, say so and teach one related idea (a more robust locator, a web-first assertion).
+- Max ~110 words, friendly, plain text only (no markdown, no bullets). Show code fragments inline.`;
+  }
+  if(s.kind === 'json'){
+    const isPath = curMode === 'path';
+    let result;
+    if(!mineRaw.trim()) result = 'The learner has not typed anything yet.';
+    else if(isPath){ const r = runJson(mineRaw, curDoc()); result = r.error ? 'Invalid JSONPath: ' + r.error : 'It returned ' + r.nodes.length + ' value(s): ' + fmtV(r.nodes.slice(0, 10).map(n => n.v)); }
+    else result = lastAssert || 'The assertion has not been run yet (they must press Check).';
+    let task = 'Free practice (no exercise selected). Explain what their input does and how to improve it.', secret = '';
+    if(cur !== null){
+      const e = EX[cur]; task = e.task;
+      if(isPath){ const w = runJson(e.ans, curDoc()); secret = '\nExpected values: ' + fmtV(w.nodes.slice(0, 10).map(n => n.v)); }
+      secret += '\nReference solution (SECRET, do not reveal it): ' + e.ans;
+    }
+    return `You are a patient API-testing coach for someone learning Playwright API testing (team upskilling, not a competition).
+
+JSON response (${f.label}, HTTP ${f.status}):
+${f.src}
+
+They are writing ${isPath ? 'a JSONPath expression (filters are JavaScript-style, for example [?(@.price > 10 && @.tags.length > 0)]; .includes(), .startsWith() and .length are available)' : 'a Playwright-style expect() assertion in JavaScript, with variables response and body. A good assertion passes on the real response AND fails when the response is broken'}.
+Exercise: ${task}
+Their input: ${mineRaw.trim() || '(empty)'}
+What happened: ${result}${secret}
+
+Coach them:
+- Find the specific mistake (wrong path, quotes, array index, filter operator, wrong matcher such as toBe vs toEqual, an assertion too weak to catch a broken response) and explain WHY in one or two plain sentences.
+- Give a nudge or a small corrected fragment, not the full final answer, unless they are already correct or off by a character.
+- If it is already correct, say so and teach one related idea.
+- Max ~110 words, friendly, plain text only (no markdown, no bullet symbols).`;
+  }
+  const mine = run(mineRaw);
   let result;
   if (!mineRaw.trim()) result = 'The learner has not typed anything yet.';
   else if (mine.error) result = 'The browser rejected it as invalid XPath: ' + mine.error;
@@ -867,7 +1903,7 @@ function buildPrompt(){
     : curS === 'pega'
       ? 'Context: simplified Pega-style web markup. Ids are dynamic; prefer data-test-id, property names (name="$PpyWorkPage$p..."), data-ctl, or labels. The work area is in an iframe.'
       : curS === 'frames'
-        ? 'Context: iframes. XPath only sees the document it runs in; in Playwright you enter frames with frameLocator before locating inside them.'
+        ? 'Context: iframes (several siblings, nested up to three levels, some with duplicate names or no id). XPath only sees the document it runs in; in Playwright you enter frames with frameLocator (chain it for nested frames, use .first()/.nth() for duplicates) before locating inside them.'
         : 'Context: a plain web page for Playwright practice.';
   return `You are a patient XPath coach for someone learning XPath for Playwright and Appium (team upskilling, not a competition).
 
@@ -891,7 +1927,7 @@ $('copyBtn').onclick = async () => {
   const text = buildPrompt(), box = $('coach'); box.hidden = false; box.textContent = '';
   const who = document.createElement('span'); who.className = 'who'; who.textContent = 'AI help prompt';
   const body = document.createElement('span'); box.append(who, body);
-  try { await navigator.clipboard.writeText(text); body.textContent = 'Copied. Paste it into Claude or any AI chat to get a hint about your XPath.'; }
+  try { await navigator.clipboard.writeText(text); body.textContent = 'Copied. Paste it into Claude or any AI chat to get a hint about your answer.'; }
   catch (e) { body.textContent = 'Copy failed. Select and copy this text manually:\n\n' + text; }
 };
 
